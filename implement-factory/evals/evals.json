@@ -32,6 +32,16 @@
       ]
     },
     {
+      "name": "global CK skills shadow Matt skills",
+      "prompt": "/implement-factory WEB-45; the host auto-loads cook, fix and a generic code-reviewer",
+      "assertions": [
+        "Uses the project-installed Matt implement contract as authoritative",
+        "Uses Matt tdd with a pre-agreed public seam",
+        "Runs Matt two-axis code-review even if a generic reviewer already ran",
+        "Treats CK and global skills as auxiliary rather than replacements"
+      ]
+    },
+    {
       "name": "ticket missing acceptance scenarios",
       "prompt": "/implement-factory WEB-43",
       "assertions": [

@@ -16,6 +16,10 @@ Aspire is the sole user-provided prerequisite. After that gate passes, the
 factory installs and configures missing Playwright, browser, agent and video
 tooling itself and includes project bootstrap changes in the ticket PR.
 
+The implementation phase is governed by the project-installed Matt Pocock
+`implement`, `tdd` and two-axis `code-review` skills. Host-required CK/global
+skills may assist, but never replace or complete those Matt phases.
+
 Input must already include an approved Spec, observable acceptance criteria (ACs), and approved acceptance scenarios
 (ASs). Output is a PR URL plus an MP4 link or absolute local path.
 
