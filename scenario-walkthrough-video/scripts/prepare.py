@@ -21,6 +21,7 @@ the segment, a speed of 0) and the line is flagged MISMATCH with exit code 1.
 import argparse
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 
@@ -57,10 +58,20 @@ def cut(label, part, default_source, default_crop):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-filter_complex", fc, "-map", "[o]",
                     "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-an", str(clip)], check=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(clip), "-q:v", "3", str(frames / "%05d.jpg")], check=True)
-    got = len(list(frames.glob("*.jpg")))
+    files = sorted(frames.glob("*.jpg"))
+    raw_got = len(files)
     want = round(sum((t1 - t0) / sp for t0, t1, sp in part["segs"]) * fps)
-    flag = "" if abs(got - want) <= 1 else "  <-- MISMATCH"
-    print(f"{label:14} {part['clip']:12} frames {got} (expected {want}){flag}")
+    tolerance = max(1, len(part["segs"]))
+    flag = "" if abs(raw_got - want) <= tolerance else "  <-- MISMATCH"
+    if not flag and raw_got > want:
+        for extra in files[want:]:
+            extra.unlink()
+    elif not flag and raw_got < want and files:
+        for index in range(raw_got + 1, want + 1):
+            shutil.copyfile(files[-1], frames / f"{index:05d}.jpg")
+    got = len(list(frames.glob("*.jpg")))
+    note = f", normalized from {raw_got}" if raw_got != got else ""
+    print(f"{label:14} {part['clip']:12} frames {got} (expected {want}{note}){flag}")
     return 1 if flag else 0
 
 

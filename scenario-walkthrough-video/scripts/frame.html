@@ -16,6 +16,9 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:
 .bar{position:absolute;left:140px;right:140px;top:778px;bottom:26px;display:flex;align-items:center;gap:50px;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:0 40px}
 .wave{display:flex;align-items:center;gap:7px;height:120px}
 .wave i{display:block;width:12px;border-radius:6px}
+.story-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin-top:48px}
+.story-panel{min-height:360px;background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:34px}
+.story-label{font-family:var(--mono);font-size:27px;font-weight:700;letter-spacing:.1em;margin-bottom:24px}
 </style></head>
 <body><div id="root"></div>
 <script>
@@ -31,7 +34,8 @@ const segOut = (s) => (s[1] - s[0]) / s[2];
 const framesOf = (segs) => Math.round(segs.reduce((a, s) => a + segOut(s), 0) * S.fps);
 const hasBefore = (d) => !!(S.showBefore && d.before);
 const beforeFrames = (d) => (hasBefore(d) ? framesOf(d.before.segs) : 0);
-const sceneFrames = (d) => beforeFrames(d) + framesOf(d.segs);
+const resultHoldFrames = (d) => Math.round((d.resultHold || 0) * S.fps);
+const sceneFrames = (d) => beforeFrames(d) + framesOf(d.segs) + resultHoldFrames(d);
 // time inside a part -> time in its source recording, and the current speed
 function toSource(segs, t) {
   let acc = 0;
@@ -45,9 +49,24 @@ const rise = (f, delay, inner, style = '') => { const p = ease((f - delay) / 18)
 function intro(f) {
   return `<div class="card">` +
     rise(f, 0, `${esc(S.ticket)} · RESULT`, 'font-family:var(--mono);font-size:30px;color:var(--amber);letter-spacing:.12em') +
-    rise(f, 8, esc(S.title), 'font-size:124px;letter-spacing:-.03em;line-height:1.04;margin-top:20px') +
-    rise(f, 24, `<span style="font-size:120px;font-weight:700;color:${S.result.pass === S.result.total ? 'var(--green)' : 'var(--red)'};letter-spacing:-.03em">${S.result.pass} of ${S.result.total}</span><span style="font-size:50px;color:var(--dim)">${esc(S.result.where)}</span>`, 'display:flex;align-items:baseline;gap:24px;margin-top:50px') +
+    rise(f, 8, esc(S.title), 'font-size:92px;letter-spacing:-.03em;line-height:1.04;margin-top:20px;max-width:1500px') +
+    rise(f, 18, esc(S.story.problem), 'font-size:44px;color:var(--dim);line-height:1.3;margin-top:30px;max-width:1450px') +
+    rise(f, 30, `<span style="font-size:96px;font-weight:700;color:${S.result.pass === S.result.total ? 'var(--green)' : 'var(--red)'};letter-spacing:-.03em">${S.result.pass} of ${S.result.total}</span><span style="font-size:42px;color:var(--dim)">${esc(S.result.where)}</span>`, 'display:flex;align-items:baseline;gap:24px;margin-top:38px') +
     `</div>`;
+}
+function story(f) {
+  const panel = (label, color, text, delay) => rise(
+    f,
+    delay,
+    `<div class="story-panel"><div class="story-label" style="color:${color}">${label}</div><div style="font-size:43px;line-height:1.26">${esc(text)}</div></div>`,
+  );
+  return `<div class="card">` +
+    rise(f, 0, 'THE TICKET IN PLAIN LANGUAGE', 'font-family:var(--mono);font-size:30px;color:var(--amber);letter-spacing:.12em') +
+    `<div class="story-grid">` +
+    panel('BEFORE · THE BUG', 'var(--red)', S.story.before, 8) +
+    panel('WHAT CHANGED', 'var(--amber)', S.story.change, 18) +
+    panel('NOW · USER OUTCOME', 'var(--green)', S.story.after, 28) +
+    `</div></div>`;
 }
 function list(f, done) {
   let h = `<div class="card">` + rise(f, 0, done ? 'WHAT YOU JUST SAW' : (S.listLabel ? esc(S.listLabel) : `${S.scenes.length} OF THEM, ON THE REAL SCREEN`), 'font-family:var(--mono);font-size:30px;color:var(--amber);letter-spacing:.12em') + `<div style="margin-top:34px">`;
@@ -75,7 +94,15 @@ function wave(on, f) {
   return `<div style="display:flex;align-items:center;gap:20px"><div class="wave">${b}</div><div style="font-family:var(--mono);font-size:26px;font-weight:700;width:150px;color:${on ? 'var(--green)' : 'var(--dim)'}">${esc(on ? S.signal.on : S.signal.off)}</div></div>`;
 }
 function head(d, f, tagText, tagColor, rec) {
-  return `<div class="head" style="opacity:${clamp(f / 12, 0, 1)}"><span class="chip">${esc(d.id)}</span><span class="tag" style="background:${tagColor}">${tagText}</span><div style="font-size:44px;letter-spacing:-.01em">${esc(d.title)}</div><div style="margin-left:auto;font-family:var(--mono);font-size:22px;color:var(--dim)">${esc(rec || 'real recording · test environment')}</div></div>`;
+  return `<div class="head" style="opacity:${clamp(f / 12, 0, 1)}"><span class="chip">${esc(d.id)}</span><span class="tag" style="background:${tagColor}">${tagText}</span><div style="font-size:38px;letter-spacing:-.01em;line-height:1.08">${esc(d.title)}</div><div style="margin-left:auto;font-family:var(--mono);font-size:20px;color:var(--dim)">${esc(rec || 'real recording · test environment')}</div></div>`;
+}
+function sceneIntro(d, f, index) {
+  return `<div class="card">` +
+    rise(f, 0, `${esc(d.chapter)} · ${index + 1} OF ${S.scenes.length}`, 'font-family:var(--mono);font-size:29px;color:var(--amber);letter-spacing:.12em') +
+    rise(f, 7, `<span class="chip">${esc(d.id)}</span>`, 'margin-top:28px') +
+    rise(f, 13, esc(d.title), 'font-size:70px;line-height:1.08;letter-spacing:-.025em;margin-top:30px;max-width:1500px') +
+    rise(f, 23, `<span style="color:var(--dim)">This proves:</span> ${esc(d.proof)}`, 'font-size:42px;line-height:1.3;margin-top:34px;max-width:1500px') +
+    `</div>`;
 }
 // zoom: [t0, t1, scale, originX%, originY%]; origin defaults to the top centre (50, 4)
 // focus mode: d.zoomKeys [{t, s, u, v}] in source seconds, eased between neighbours (same math as focus-plan.mjs
@@ -111,35 +138,39 @@ function scene(d, f) {
     const capIn = clamp(f / 10, 0, 1);
     return head(d, f, 'BEFORE · old build', 'var(--red)', d.recBefore || S.recBefore) +
       `<div class="vid" style="border-color:var(--red)"><img src="${img}" style="${zoomStyle(B, src)}"></div>
-      <div class="bar" style="border-color:var(--red)">${S.signal ? wave(false, f) : ''}<div style="flex:1;opacity:${capIn}"><div style="font-size:56px;line-height:1.12;letter-spacing:-.01em">${esc(B.text)}</div>
-      <div style="margin-top:10px;font-family:var(--mono);font-size:38px;color:var(--red)">FAIL · measured: ${esc(B.measured)}${speed > 1 ? ' · sped up ' + speed + 'x' : ''}</div></div></div>`;
+      <div class="bar" style="border-color:var(--red)">${S.signal ? wave(false, f) : ''}<div style="flex:1;opacity:${capIn}"><div style="font-size:50px;line-height:1.12;letter-spacing:-.01em">${esc(B.text)}</div>
+      <div style="margin-top:10px;font-family:var(--mono);font-size:30px;color:var(--red)">FAIL · observed: ${esc(B.measured)}${speed > 1 ? ' · sped up ' + speed + 'x' : ''}</div></div></div>`;
   }
-  const f2 = f - nb, n = framesOf(d.segs), { src, speed } = toSource(d.segs, f2 / S.fps), on = musicOn(src, d);
+  const f2 = f - nb, n = framesOf(d.segs), playbackFrame = Math.min(f2, n), { src, speed } = toSource(d.segs, playbackFrame / S.fps), on = musicOn(src, d);
   const cap = [...d.caps].reverse().find((c) => src >= c.from) || d.caps[0];
   let capStart = 0; for (let k = 0; k < n; k++) if (toSource(d.segs, k / S.fps).src >= cap.from) { capStart = k; break; }
   const capIn = clamp((f2 - capStart) / 10, 0, 1);
-  const img = `${BASE}frames/${d.clip}/${String(Math.min(f2 + 1, n)).padStart(5, '0')}.jpg`;
+  const img = `${BASE}frames/${d.clip}/${String(Math.min(playbackFrame + 1, n)).padStart(5, '0')}.jpg`;
   const fin = d.timer0 !== undefined && src >= d.measuredAt ? d.measuredAt - d.timer0 : undefined;
   return head(d, f, 'NOW', 'var(--green)', d.recNow || S.recNow) +
   `<div class="vid"><img src="${img}" style="${zoomStyle(d, src)}">${panelNote(d, src, speed)}</div>
   <div class="bar">${d.timer0 !== undefined ? timer(Math.max(0, src - d.timer0), speed, fin, d.timerTarget || 30, d.timerLabel || 'seconds<br>alone') : ''}${S.signal ? wave(on, f2) : ''}
-   <div style="flex:1;opacity:${capIn};transform:translateY(${(1 - capIn) * 14}px)"><div style="font-size:56px;line-height:1.12;letter-spacing:-.01em">${esc(cap.text)}</div>
-   <div style="margin-top:10px;font-family:var(--mono);font-size:38px;color:${d.status === 'fail' ? 'var(--red)' : 'var(--green)'};opacity:${src >= d.measuredAt + 0.4 ? 1 : 0}">${d.status === 'fail' ? 'FAIL · ' : ''}measured: ${esc(d.measured)}</div></div></div>`;
+    <div style="flex:1;opacity:${capIn};transform:translateY(${(1 - capIn) * 14}px)"><div style="font-size:50px;line-height:1.12;letter-spacing:-.01em">${esc(cap.text)}</div>
+    <div style="margin-top:10px;font-family:var(--mono);font-size:30px;color:${d.status === 'fail' ? 'var(--red)' : 'var(--green)'};opacity:${src >= d.measuredAt + 0.4 ? 1 : 0}">${d.status === 'fail' ? 'FAIL · ' : 'PASS · '}observed: ${esc(d.measured)}</div></div></div>`;
 }
 
 window.init = (script, base) => {
   S = script; BASE = base || ''; TL = []; let at = 0;
-  const push = (n, draw) => { TL.push({ from: at, n, draw }); at += n; };
+  const push = (n, draw, scene = null, kind = 'card') => { if (!n) return; TL.push({ from: at, n, draw, scene, kind }); at += n; };
   push(S.cards.intro, intro);
+  push(S.cards.story, story);
   push(S.cards.list, (f) => list(f, false));
-  S.scenes.forEach((d) => push(sceneFrames(d), (f) => scene(d, f)));
+  S.scenes.forEach((d, i) => {
+    push(S.cards.sceneIntro, (f) => sceneIntro(d, f, i));
+    push(sceneFrames(d), (f) => scene(d, f), d, 'recording');
+  });
   push(S.cards.outro, (f) => list(f, true));
   TOTAL = at;
   // where the music plays, in seconds of the final video (for the audio mix); the BEFORE part is always silent
   const ranges = []; let start = -1;
   for (let g = 0; g <= TOTAL; g++) {
     const part = TL.find((p) => g >= p.from && g < p.from + p.n);
-    const d = part && S.scenes[TL.indexOf(part) - 2];
+    const d = part && part.kind === 'recording' ? part.scene : null;
     const f2 = d ? g - part.from - beforeFrames(d) : -1;
     const on = !!d && g < TOTAL && f2 >= 0 && musicOn(toSource(d.segs, f2 / S.fps).src, d);
     if (on && start < 0) start = g;

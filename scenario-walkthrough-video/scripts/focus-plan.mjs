@@ -6,11 +6,11 @@
 // in 0..1), and a source window [a, b] of the scene.
 // Output: segs [[start, end, speed]] (source seconds), zoomKeys, labels, all in SOURCE seconds.
 //
-//   action window   [t - around, tEnd + around] at actionSpeed (0.5x), zoom 1.6x centred on the element, eased in/out
-//   result hold     1.5 s at 1x right after the window, zoomed on the result box (the click area when none was logged)
-//   wait            every gap between the above: <= cutOver s plays at fastSpeed (16x); longer is cut to cutLen s and
+//   action window   [t - around, tEnd + around] at actionSpeed (0.65x), zoom 1.6x centred on the element, eased in/out
+//   result hold     3 s at 1x right after the window, zoomed on the result box (the click area when none was logged)
+//   wait            every gap between the above: <= cutOver s plays at fastSpeed (8x); longer is cut to cutLen s and
 //                   labelled "⏩ loading N s"
-export const DEFAULTS = { around: 1.0, actionSpeed: 0.5, zoom: 1.6, hold: 1.5, fastSpeed: 16, cutOver: 3, cutLen: 1.0, ease: 0.3, minGap: 0.04 };
+export const DEFAULTS = { around: 1.25, actionSpeed: 0.65, zoom: 1.6, hold: 3, fastSpeed: 8, cutOver: 3, cutLen: 1.5, ease: 0.3, minGap: 0.04 };
 const r3 = (x) => Math.round(x * 1000) / 1000;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 

@@ -2,6 +2,12 @@
   "ticket": "DEMO-1",
   "title": "Save confirmation on the profile form",
   "ticketFile": "./ticket.md",
+  "story": {
+    "problem": "People could not tell whether saving their profile had worked.",
+    "before": "The old form accepted Save without showing a clear confirmation.",
+    "change": "The form now reports a successful save and keeps invalid input rejected.",
+    "after": "People get immediate, visible feedback after every save attempt."
+  },
   "verdict": ["now-verdict.json"],
   "beforeVerdict": ["before-verdict.json"],
   "where": "scenarios pass on the test environment",
@@ -14,6 +20,7 @@
     {
       "id": "S1.1",
       "clip": "s11",
+      "proof": "A valid profile save produces a visible confirmation.",
       "at": { "path": "events.saveToast" },
       "before": {
         "source": "./recordings/before.webm",
@@ -25,6 +32,7 @@
     {
       "id": "S1.2",
       "clip": "s12",
+      "proof": "An empty required name is rejected instead of being saved.",
       "at": { "path": "events.nameError" },
       "caps": [
         { "from": 0, "text": "Clear the name, click Save." },
