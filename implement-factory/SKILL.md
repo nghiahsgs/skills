@@ -8,11 +8,24 @@ metadata:
 
 # Implement factory
 
-Invoke with one fully triaged ticket identifier or URL:
+Invoke with one fully triaged ticket identifier or URL.
+
+Claude Code:
 
 ```text
 /implement-factory https://linear.app/andiews/issue/0XANDIE-464/guest-search-hides-larger-apartments-must-match-exactly
 ```
+
+OpenCode V2 native skill syntax:
+
+```text
+@implement-factory https://linear.app/andiews/issue/0XANDIE-464/guest-search-hides-larger-apartments-must-match-exactly
+```
+
+OpenCode's `$name` syntax does not invoke a skill. To use the shorter
+`/implement-factory` command in OpenCode, install the wrapper from
+[`integrations/opencode/implement-factory.md`](integrations/opencode/implement-factory.md)
+as described in this repository's README.
 
 The ticket must contain or link to an approved Spec, acceptance criteria (ACs)
 and acceptance scenarios (ASs). Output is a ready-for-review pull request and a
@@ -42,6 +55,51 @@ with `npm`, `dotnet`, Docker Compose or another dev command.
 
 Use isolated test accounts, synthetic data and controlled services. Never start
 or test against production or real customer data.
+
+## Autonomous bootstrap
+
+Aspire is the only prerequisite this factory asks the user to install or add to
+the repository. Once the Aspire gate passes, own the rest of the delivery
+environment. Do not stop merely because Playwright, its config, a seed test,
+browser binaries, generated test agents or video tooling is absent.
+
+Discover and use the repository's package manager and conventions. Install
+missing project-local dependencies, create the minimum configuration and safe
+fixtures, and include those changes in the ticket's pull request. Preserve an
+existing setup and compatible versions instead of replacing or upgrading them.
+
+For a repository with no Playwright setup:
+
+1. Add `@playwright/test` as a development dependency with the existing package
+   manager.
+2. Install the required Chromium browser.
+3. Create `playwright.config.*` using the app URL exposed by Aspire. Reuse
+   Aspire to start the stack; do not add a second app-start command.
+4. Create a safe seed test from known synthetic fixtures and the approved AS
+   start state.
+5. Generate the current client's planner, generator and healer definitions with
+   `npx playwright init-agents --loop=<current-client>`.
+6. Add ignored scratch/evidence paths and the measurement/verdict helpers needed
+   by the walkthrough skill.
+
+Install other missing factory-owned tools through the repository's existing
+package manager or an available non-interactive system package manager. Follow
+the sibling video skill's requirements. Never request or synthesize secrets,
+use production as a substitute, run an untrusted installer, or use `sudo`. Stop
+only when installation requires unavailable privileges, licenses, secrets,
+external infrastructure or a product decision; report the exact blocker and
+the completed bootstrap work.
+
+The execution order is strict:
+
+```text
+Aspire gate → Matt implement contract → autonomous Playwright bootstrap
+→ planner → generator → healer → walkthrough video → pull request
+```
+
+Missing downstream tooling must not prevent or reorder the Matt implementation
+phase. Commit bootstrap changes with the feature before generating acceptance
+tests.
 
 ## Matt `implement` contract — verbatim
 
@@ -80,16 +138,18 @@ and generated agent definitions.
 
 Prefer the repository's existing `playwright-test-planner`,
 `playwright-test-generator` and `playwright-test-healer` agents. If definitions
-are absent and Playwright Test 1.56+ is already installed, generate definitions
-for the current supported client:
+are absent, install Playwright Test when needed and generate definitions for the
+current supported client:
 
 ```bash
 npx playwright init-agents --loop=<claude|opencode|codex>
 ```
 
-Review generated files before keeping them. A missing safe seed, unsupported
-host or missing Playwright installation is a blocker; do not add or upgrade the
-project's test stack implicitly.
+Review generated files before keeping them. Build a missing safe seed and config
+from the approved scenarios, synthetic fixtures and Aspire endpoint. Bootstrap
+the current test stack explicitly; do not upgrade or replace a working setup.
+An unsupported host or a seed that requires unknown credentials or product
+decisions remains a blocker.
 
 ### 3. Plan
 
