@@ -5,6 +5,18 @@ own `SKILL.md`.
 
 ## Skills
 
+### [implement-factory](implement-factory/)
+
+Takes one fully triaged, agent-ready ticket from Matt Pocock's `implement` workflow to a ready-for-review pull request
+and a verified walkthrough video. It starts the app only through an existing .NET Aspire setup, then chains Playwright's
+planner → generator → healer agents, honest red/base and green/branch evidence, and `scenario-walkthrough-video`, with
+review gates that prevent test healing from hiding product regressions.
+
+Input must already include an approved Spec, observable acceptance criteria (ACs), and approved acceptance scenarios
+(ASs). Output is a PR URL plus an MP4 link or absolute local path.
+
+See [`implement-factory/SKILL.md`](implement-factory/SKILL.md) for the complete factory.
+
 ### [scenario-walkthrough-video](scenario-walkthrough-video/)
 
 Turns a passing Playwright run (plus its red run on the old build) into a short captioned 1920x1080 walkthrough video:
@@ -25,8 +37,15 @@ copy into `~/.pi/agent/skills/` or the project's `.agents/skills/`.
 
 ```bash
 git clone https://github.com/nghiahsgs/skills
+cp -R skills/implement-factory ~/.claude/skills/
 cp -R skills/scenario-walkthrough-video ~/.claude/skills/
 ```
+
+`implement-factory` expects the project's Matt Pocock implementation skills, an
+existing .NET Aspire app setup, and Playwright Test agents. If Aspire is not
+installed or the repo is not Aspire-enabled, the skill stops and asks the user
+to set it up first. It uses the sibling `scenario-walkthrough-video` skill from
+this repository.
 
 ## Requirements (scenario-walkthrough-video)
 
