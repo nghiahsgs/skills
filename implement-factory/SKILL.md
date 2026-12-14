@@ -3,7 +3,7 @@ name: implement-factory
 description: "Implement one agent-ready ticket, generate and heal its Playwright acceptance tests, then deliver a pull request and verified walkthrough video."
 disable-model-invocation: true
 metadata:
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Implement factory
@@ -78,6 +78,50 @@ than two suitable high-capability models are available, keep the two fresh
 review contexts and use the strongest available fallback. Record the chosen
 model for each axis and any fallback in the review evidence. Model diversity
 improves the review but never replaces either axis.
+
+## Evidence destination gate
+
+Resolve durable evidence storage after ticket admission and before creating or
+reusing a ticket worktree. Evidence must survive worktree cleanup and must never
+be committed.
+
+Use this precedence:
+
+1. an explicit evidence directory supplied by the caller, including
+   `FACTORY_EVIDENCE_DIR`;
+2. the existing directory `$HOME/Desktop/factory`.
+
+Verify that the selected path is an existing writable directory and resolve it
+to an absolute path. If neither location exists or is writable, stop and ask
+the user whether to create `$HOME/Desktop/factory` or use another directory.
+Do not silently create a directory, fall back inside the repository or
+worktree, or continue recording without a durable destination.
+
+Derive one filesystem-safe ticket stem from the canonical ticket ID and title:
+
+```text
+<TICKET-ID>-<lowercase-hyphenated-ticket-title>
+```
+
+For example:
+
+```text
+0XANDIE-464-guest-search-hides-larger-apartments
+```
+
+Store the run under `<evidence-root>/<ticket-stem>/`. Keep recordings, traces,
+frames, measurements and verdicts in that ticket directory. Publish the final
+verified video as:
+
+```text
+<evidence-root>/<ticket-stem>/<ticket-stem>.mp4
+```
+
+Render to a temporary file first, verify it, then move it atomically to the
+canonical path. Never overwrite prior evidence silently. If the canonical MP4
+already exists, move the old ticket directory into an `archive/<UTC timestamp>/`
+location under the evidence root before publishing the new verified run.
+Record the evidence root and final MP4 absolute path for the PR and final report.
 
 ## Ticket worktree gate
 
@@ -183,7 +227,7 @@ the completed bootstrap work.
 The execution order is strict:
 
 ```text
-ticket admission → ticket worktree → isolated Aspire gate
+ticket admission → evidence destination → ticket worktree → isolated Aspire gate
 → Matt implement contract → autonomous Playwright bootstrap
 → planner → generator → healer → walkthrough video → pull request
 ```
@@ -300,8 +344,10 @@ Capture video, measurements and verdict JSON. Never loosen tests to manufacture
 red. If base already passes, label that AS as regression proof. If base cannot
 run safely, preserve the diagnostics for a captioned BEFORE card.
 
-Keep recordings, traces, frames and MP4 files in ignored scratch storage outside
-git. Never expose credentials, auth state, personal data or production data.
+Keep recordings, traces, frames and MP4 files under the resolved external
+ticket evidence directory. Temporary render files may use ignored scratch
+storage, but copy no final evidence into git. Never expose credentials, auth
+state, personal data or production data.
 
 ### 7. Make the walkthrough video
 
@@ -311,8 +357,9 @@ the approved Gherkin and the BEFORE/NOW evidence. Render and verify the full PR
 cut. Apply its still-frame, duration, contact-sheet, privacy, visual-defect and
 scenario review checks. A successful render command alone is not a pass.
 
-Return the verified MP4's absolute path. If the project has an artifact upload
-path, upload it and retain its URL. Never commit the MP4.
+After verification, publish the MP4 to the canonical ticket-named path from the
+evidence destination gate. Return that absolute path. If the project has an
+artifact upload path, upload it and retain its URL. Never commit the MP4.
 
 ### 8. Open the pull request
 

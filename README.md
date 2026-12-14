@@ -21,6 +21,12 @@ ticket's existing worktree and healthy Aspire stack when present; otherwise it
 creates a new worktree and starts an isolated Aspire stack with collision-free
 ports and a ticket-specific data volume.
 
+Durable recordings and video evidence live outside the worktree. The factory
+uses an explicit evidence directory when supplied, otherwise it uses an
+existing `~/Desktop/factory` directory. If neither is available, it asks before
+creating or choosing one. The final MP4 is stored under a ticket-named
+directory and uses the ticket ID and title as its filename.
+
 The implementation phase is governed by the project-installed Matt Pocock
 `implement`, `tdd` and two-axis `code-review` skills. Host-required CK/global
 skills may assist, but never replace or complete those Matt phases.
