@@ -1,0 +1,155 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d1117;--panel:#161b22;--line:rgba(255,255,255,.14);--text:#f0f6fc;--dim:rgba(240,246,252,.6);--green:#3fb950;--amber:#f2cc60;--red:#f85149;--mono:Menlo,Consolas,monospace}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+#root{position:absolute;inset:0}
+.card{position:absolute;inset:0;padding:0 160px;display:flex;flex-direction:column;justify-content:center}
+.kick{font-family:var(--mono);font-size:30px;color:var(--amber);letter-spacing:.12em}
+.chip{font-family:var(--mono);font-size:34px;font-weight:700;color:var(--bg);background:var(--amber);padding:6px 18px;border-radius:10px}
+.tag{white-space:nowrap;font-family:var(--mono);font-size:30px;font-weight:700;color:var(--bg);padding:6px 18px;border-radius:10px;letter-spacing:.08em}
+.row{display:flex;align-items:center;gap:30px;padding:24px 0;border-bottom:2px solid var(--line)}
+.head{position:absolute;left:140px;right:140px;top:34px;height:70px;display:flex;align-items:center;gap:26px}
+.vid{position:absolute;left:140px;top:120px;width:1640px;height:636px;border-radius:18px;overflow:hidden;border:2px solid var(--line);background:#000}
+.vid img{width:1640px;height:636px;display:block;transform-origin:50% 4%}
+.bar{position:absolute;left:140px;right:140px;top:778px;bottom:26px;display:flex;align-items:center;gap:50px;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:0 40px}
+.wave{display:flex;align-items:center;gap:7px;height:120px}
+.wave i{display:block;width:12px;border-radius:6px}
+</style></head>
+<body><div id="root"></div>
+<script>
+// One function: frame number in, picture out. No animation clock, no library.
+// A scene is [BEFORE part (optional, S.showBefore && d.before)] then [NOW part]. All times in a part are SOURCE seconds
+// of that part's own recording; the page converts frame numbers back to source seconds through `segs`.
+let S, TL, TOTAL, BASE = '';
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const ease = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+const lerp = (x, x0, x1, y0, y1) => y0 + (y1 - y0) * clamp((x - x0) / (x1 - x0), 0, 1);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const segOut = (s) => (s[1] - s[0]) / s[2];
+const framesOf = (segs) => Math.round(segs.reduce((a, s) => a + segOut(s), 0) * S.fps);
+const hasBefore = (d) => !!(S.showBefore && d.before);
+const beforeFrames = (d) => (hasBefore(d) ? framesOf(d.before.segs) : 0);
+const sceneFrames = (d) => beforeFrames(d) + framesOf(d.segs);
+// time inside a part -> time in its source recording, and the current speed
+function toSource(segs, t) {
+  let acc = 0;
+  for (const s of segs) { const len = segOut(s); if (t <= acc + len) return { src: s[0] + (t - acc) * s[2], speed: s[2] }; acc += len; }
+  const l = segs[segs.length - 1]; return { src: l[1], speed: l[2] };
+}
+// a scene may carry its own `musicIntervals` (source seconds of ITS recording); else the script-wide `music.intervals`
+const musicOn = (src, d) => { const iv = (d && d.musicIntervals) || (S.music && S.music.intervals) || []; return !!S.music && iv.some(([a, b]) => src >= a && src < b); };
+const rise = (f, delay, inner, style = '') => { const p = ease((f - delay) / 18); return `<div style="opacity:${p};transform:translateY(${(1 - p) * 30}px);${style}">${inner}</div>`; };
+
+function intro(f) {
+  return `<div class="card">` +
+    rise(f, 0, `${esc(S.ticket)} · RESULT`, 'font-family:var(--mono);font-size:30px;color:var(--amber);letter-spacing:.12em') +
+    rise(f, 8, esc(S.title), 'font-size:124px;letter-spacing:-.03em;line-height:1.04;margin-top:20px') +
+    rise(f, 24, `<span style="font-size:120px;font-weight:700;color:${S.result.pass === S.result.total ? 'var(--green)' : 'var(--red)'};letter-spacing:-.03em">${S.result.pass} of ${S.result.total}</span><span style="font-size:50px;color:var(--dim)">${esc(S.result.where)}</span>`, 'display:flex;align-items:baseline;gap:24px;margin-top:50px') +
+    `</div>`;
+}
+function list(f, done) {
+  let h = `<div class="card">` + rise(f, 0, done ? 'WHAT YOU JUST SAW' : (S.listLabel ? esc(S.listLabel) : `${S.scenes.length} OF THEM, ON THE REAL SCREEN`), 'font-family:var(--mono);font-size:30px;color:var(--amber);letter-spacing:.12em') + `<div style="margin-top:34px">`;
+  const tight = done && S.scenes.length > 6; // 7+ scenes: the closing card shrinks so every row and the footnote stay on screen
+  S.scenes.forEach((d, i) => {
+    const right = done ? `<div style="margin-left:auto;text-align:right;max-width:${tight ? 760 : 900}px"><div style="font-family:var(--mono);font-size:${tight ? 24 : 30}px;font-weight:700;color:${d.status === 'fail' ? 'var(--red)' : 'var(--green)'}">${d.status === 'fail' ? 'FAIL' : 'pass'}</div><div style="font-family:var(--mono);font-size:${tight ? 17 : 22}px;color:var(--dim)">${esc(d.measured)}</div></div>` : '';
+    h += rise(f, 10 + i * (done ? 8 : 12), `<div class="row"${tight ? ' style="padding:9px 0"' : ''}><span class="chip">${esc(d.id)}</span><div style="font-size:${tight ? 28 : S.scenes.length > 5 ? 40 : 52}px;letter-spacing:-.01em">${esc(d.title)}</div>${right}</div>`);
+  });
+  h += `</div>`;
+  if (done) h += rise(f, 50, esc(S.footnote), `margin-top:${tight ? 18 : 40}px;font-size:${tight ? 22 : 28}px;color:var(--dim);line-height:1.4`);
+  return h + `</div>`;
+}
+function timer(sec, speed, fin, target, label) {
+  const R = 62, C = 2 * Math.PI * R, done = fin !== undefined, p = done ? 1 : Math.min(sec / target, 1);
+  return `<div style="display:flex;align-items:center;gap:22px"><svg width="150" height="150" viewBox="0 0 150 150">
+  <circle cx="75" cy="75" r="${R}" stroke="rgba(255,255,255,.14)" stroke-width="12" fill="none"/>
+  <circle cx="75" cy="75" r="${R}" stroke="${done ? '#3fb950' : '#f2cc60'}" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - p)}" transform="rotate(-90 75 75)"/>
+  <text x="75" y="89" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="40" font-weight="700" fill="#f0f6fc">${done ? fin.toFixed(1) : Math.floor(Math.min(sec, target))}</text></svg>
+  <div style="font-size:26px;color:var(--dim);line-height:1.3">${label}${speed > 1 ? `<div style="color:var(--amber);font-family:var(--mono);font-size:22px;margin-top:4px">sped up ${speed}x</div>` : ''}</div></div>`;
+}
+// the on/off signal is drawn only when the script declares one (audio, a banner, a status); no `signal` = no panel
+function wave(on, f) {
+  let b = '';
+  for (let i = 0; i < 14; i++) { const h = on ? 26 + 80 * Math.abs(Math.sin(f / 5 + i * 0.9) * Math.cos(f / 11 + i * 0.4)) : 8; b += `<i style="height:${h}px;background:${on ? 'var(--green)' : 'rgba(255,255,255,.22)'}"></i>`; }
+  return `<div style="display:flex;align-items:center;gap:20px"><div class="wave">${b}</div><div style="font-family:var(--mono);font-size:26px;font-weight:700;width:150px;color:${on ? 'var(--green)' : 'var(--dim)'}">${esc(on ? S.signal.on : S.signal.off)}</div></div>`;
+}
+function head(d, f, tagText, tagColor, rec) {
+  return `<div class="head" style="opacity:${clamp(f / 12, 0, 1)}"><span class="chip">${esc(d.id)}</span><span class="tag" style="background:${tagColor}">${tagText}</span><div style="font-size:44px;letter-spacing:-.01em">${esc(d.title)}</div><div style="margin-left:auto;font-family:var(--mono);font-size:22px;color:var(--dim)">${esc(rec || 'real recording · test environment')}</div></div>`;
+}
+// zoom: [t0, t1, scale, originX%, originY%]; origin defaults to the top centre (50, 4)
+// focus mode: d.zoomKeys [{t, s, u, v}] in source seconds, eased between neighbours (same math as focus-plan.mjs
+// zoomAt); the box centre (u, v) is moved to the middle of the panel, clamped so the picture never leaves it.
+function zoomKeyStyle(keys, src) {
+  let k = keys[0];
+  if (src > keys[0].t) {
+    k = keys[keys.length - 1];
+    for (let i = 1; i < keys.length; i++) if (src <= keys[i].t) { const p = keys[i - 1], q = keys[i], e = q.t > p.t ? ease((src - p.t) / (q.t - p.t)) : 1; k = { s: p.s + (q.s - p.s) * e, u: p.u + (q.u - p.u) * e, v: p.v + (q.v - p.v) * e }; break; }
+  }
+  const W = 1640, H = 636, tx = clamp(W / 2 - k.u * W * k.s, W - W * k.s, 0), ty = clamp(H / 2 - k.v * H * k.s, H - H * k.s, 0);
+  return `transform:translate(${tx}px,${ty}px) scale(${k.s});transform-origin:0 0`;
+}
+const labelAt = (d, src) => (d.labels || []).find((l) => src >= l.from && src < l.to);
+// on top of the panel: the big "⏩ loading N s" label of a cut wait, or a small speed badge while a wait plays fast
+function panelNote(d, src, speed) {
+  const l = labelAt(d, src);
+  if (l) return `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(13,17,23,.55)"><div style="font-family:var(--mono);font-size:84px;font-weight:700;color:var(--amber);background:rgba(13,17,23,.85);padding:22px 48px;border-radius:24px">${esc(l.text)}</div></div>`;
+  if (d.zoomKeys && speed > 1) return `<div style="position:absolute;right:22px;top:18px;font-family:var(--mono);font-size:34px;font-weight:700;color:var(--amber);background:rgba(13,17,23,.8);padding:6px 18px;border-radius:12px">⏩ ${Math.round(speed)}x</div>`;
+  return '';
+}
+function zoomStyle(d, src) {
+  if (d.zoomKeys && d.zoomKeys.length) return zoomKeyStyle(d.zoomKeys, src);
+  if (!d.zoom) return '';
+  const z = lerp(src, d.zoom[0], d.zoom[1], 1, d.zoom[2]);
+  return `transform:scale(${z});transform-origin:${d.zoom[3] ?? 50}% ${d.zoom[4] ?? 4}%`;
+}
+function scene(d, f) {
+  const nb = beforeFrames(d);
+  if (f < nb) { // BEFORE part: the red run, old build, a few seconds
+    const B = d.before, { src, speed } = toSource(B.segs, f / S.fps), n = framesOf(B.segs);
+    const img = `${BASE}frames/${B.clip}/${String(Math.min(f + 1, n)).padStart(5, '0')}.jpg`;
+    const capIn = clamp(f / 10, 0, 1);
+    return head(d, f, 'BEFORE · old build', 'var(--red)', d.recBefore || S.recBefore) +
+      `<div class="vid" style="border-color:var(--red)"><img src="${img}" style="${zoomStyle(B, src)}"></div>
+      <div class="bar" style="border-color:var(--red)">${S.signal ? wave(false, f) : ''}<div style="flex:1;opacity:${capIn}"><div style="font-size:56px;line-height:1.12;letter-spacing:-.01em">${esc(B.text)}</div>
+      <div style="margin-top:10px;font-family:var(--mono);font-size:38px;color:var(--red)">FAIL · measured: ${esc(B.measured)}${speed > 1 ? ' · sped up ' + speed + 'x' : ''}</div></div></div>`;
+  }
+  const f2 = f - nb, n = framesOf(d.segs), { src, speed } = toSource(d.segs, f2 / S.fps), on = musicOn(src, d);
+  const cap = [...d.caps].reverse().find((c) => src >= c.from) || d.caps[0];
+  let capStart = 0; for (let k = 0; k < n; k++) if (toSource(d.segs, k / S.fps).src >= cap.from) { capStart = k; break; }
+  const capIn = clamp((f2 - capStart) / 10, 0, 1);
+  const img = `${BASE}frames/${d.clip}/${String(Math.min(f2 + 1, n)).padStart(5, '0')}.jpg`;
+  const fin = d.timer0 !== undefined && src >= d.measuredAt ? d.measuredAt - d.timer0 : undefined;
+  return head(d, f, 'NOW', 'var(--green)', d.recNow || S.recNow) +
+  `<div class="vid"><img src="${img}" style="${zoomStyle(d, src)}">${panelNote(d, src, speed)}</div>
+  <div class="bar">${d.timer0 !== undefined ? timer(Math.max(0, src - d.timer0), speed, fin, d.timerTarget || 30, d.timerLabel || 'seconds<br>alone') : ''}${S.signal ? wave(on, f2) : ''}
+   <div style="flex:1;opacity:${capIn};transform:translateY(${(1 - capIn) * 14}px)"><div style="font-size:56px;line-height:1.12;letter-spacing:-.01em">${esc(cap.text)}</div>
+   <div style="margin-top:10px;font-family:var(--mono);font-size:38px;color:${d.status === 'fail' ? 'var(--red)' : 'var(--green)'};opacity:${src >= d.measuredAt + 0.4 ? 1 : 0}">${d.status === 'fail' ? 'FAIL · ' : ''}measured: ${esc(d.measured)}</div></div></div>`;
+}
+
+window.init = (script, base) => {
+  S = script; BASE = base || ''; TL = []; let at = 0;
+  const push = (n, draw) => { TL.push({ from: at, n, draw }); at += n; };
+  push(S.cards.intro, intro);
+  push(S.cards.list, (f) => list(f, false));
+  S.scenes.forEach((d) => push(sceneFrames(d), (f) => scene(d, f)));
+  push(S.cards.outro, (f) => list(f, true));
+  TOTAL = at;
+  // where the music plays, in seconds of the final video (for the audio mix); the BEFORE part is always silent
+  const ranges = []; let start = -1;
+  for (let g = 0; g <= TOTAL; g++) {
+    const part = TL.find((p) => g >= p.from && g < p.from + p.n);
+    const d = part && S.scenes[TL.indexOf(part) - 2];
+    const f2 = d ? g - part.from - beforeFrames(d) : -1;
+    const on = !!d && g < TOTAL && f2 >= 0 && musicOn(toSource(d.segs, f2 / S.fps).src, d);
+    if (on && start < 0) start = g;
+    if (!on && start >= 0) { ranges.push([start / S.fps, g / S.fps]); start = -1; }
+  }
+  return { total: TOTAL, fps: S.fps, music: ranges };
+};
+window.setFrame = async (g) => {
+  const part = TL.find((p) => g >= p.from && g < p.from + p.n) || TL[TL.length - 1];
+  document.getElementById('root').innerHTML = part.draw(g - part.from);
+  await Promise.all([...document.images].map((im) => im.decode().catch(() => {})));
+};
+</script></body></html>

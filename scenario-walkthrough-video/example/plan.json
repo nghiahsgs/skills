@@ -1,0 +1,41 @@
+{
+  "ticket": "DEMO-1",
+  "title": "Save confirmation on the profile form",
+  "ticketFile": "./ticket.md",
+  "verdict": ["now-verdict.json"],
+  "beforeVerdict": ["before-verdict.json"],
+  "where": "scenarios pass on the test environment",
+  "fps": 30,
+  "source": "./recordings/now.webm",
+  "meta": "now-meta.json",
+  "crop": [1280, 496, 0, 0],
+  "footnote": "The screen is the real recording. Captions and the measured line are drawn from the run's measurement and verdict files.",
+  "scenes": [
+    {
+      "id": "S1.1",
+      "clip": "s11",
+      "at": { "path": "events.saveToast" },
+      "before": {
+        "source": "./recordings/before.webm",
+        "meta": "before-meta.json",
+        "at": { "path": "events.saveClick" },
+        "text": "Old build: Save shows no confirmation"
+      }
+    },
+    {
+      "id": "S1.2",
+      "clip": "s12",
+      "at": { "path": "events.nameError" },
+      "caps": [
+        { "from": 0, "text": "Clear the name, click Save." },
+        { "from": { "fromEvent": 0 }, "text": "The empty name is rejected." }
+      ],
+      "before": {
+        "source": "./recordings/before.webm",
+        "meta": "before-meta.json",
+        "at": { "path": "events.emptySave" },
+        "text": "Old build: the empty name is saved"
+      }
+    }
+  ]
+}

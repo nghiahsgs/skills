@@ -1,0 +1,4 @@
+[
+  { "s": "S1.1", "name": "toast appears within 1 s of Save", "ok": true, "detail": "toast at +0.4 s" },
+  { "s": "S1.2", "name": "empty name shows an error", "ok": true, "detail": "error text: Name is required" }
+]
