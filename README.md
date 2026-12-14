@@ -27,6 +27,11 @@ existing `~/Desktop/factory` directory. If neither is available, it asks before
 creating or choosing one. The final MP4 is stored under a ticket-named
 directory and uses the ticket ID and title as its filename.
 
+Before touching a ticket, the factory compares its local
+`SKILL.md` `metadata.version` with the version on this repository's `main`
+branch. A newer remote version stops the run and requests an explicit full
+skill sync; network failures warn and continue with the installed copy.
+
 The implementation phase is governed by the project-installed Matt Pocock
 `implement`, `tdd` and two-axis `code-review` skills. Host-required CK/global
 skills may assist, but never replace or complete those Matt phases.
