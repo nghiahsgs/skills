@@ -7,7 +7,9 @@ import argparse
 import json
 import re
 import sys
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -24,9 +26,20 @@ VERSION_PATTERN = re.compile(
 
 
 def read_remote(url: str, timeout: float) -> str:
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme in {"http", "https"}:
+        query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+        query.append(("factory_check", str(time.time_ns())))
+        url = urllib.parse.urlunsplit(
+            parts._replace(query=urllib.parse.urlencode(query))
+        )
     request = urllib.request.Request(
         url,
-        headers={"User-Agent": "implement-factory-version-check"},
+        headers={
+            "User-Agent": "implement-factory-version-check",
+            "Cache-Control": "no-cache",
+            "Pragma": "no-cache",
+        },
     )
     with urllib.request.urlopen(request, timeout=timeout) as response:
         content = response.read(MAX_REMOTE_BYTES + 1)
