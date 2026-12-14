@@ -16,6 +16,11 @@ Aspire is the sole user-provided prerequisite. After that gate passes, the
 factory installs and configures missing Playwright, browser, agent and video
 tooling itself and includes project bootstrap changes in the ticket PR.
 
+Each ticket runs in a dedicated feature worktree. The factory reuses that
+ticket's existing worktree and healthy Aspire stack when present; otherwise it
+creates a new worktree and starts an isolated Aspire stack with collision-free
+ports and a ticket-specific data volume.
+
 The implementation phase is governed by the project-installed Matt Pocock
 `implement`, `tdd` and two-axis `code-review` skills. Host-required CK/global
 skills may assist, but never replace or complete those Matt phases.

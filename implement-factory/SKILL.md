@@ -3,7 +3,7 @@ name: implement-factory
 description: "Implement one agent-ready ticket, generate and heal its Playwright acceptance tests, then deliver a pull request and verified walkthrough video."
 disable-model-invocation: true
 metadata:
-  version: 0.2.0
+  version: 0.3.0
 ---
 
 # Implement factory
@@ -59,6 +59,38 @@ In particular, a generic `code-reviewer` run does not complete the implementatio
 contract. Before Playwright bootstrap, run Matt's two-axis `code-review` against
 the feature branch's fixed base and commit any fixes it finds.
 
+## Ticket worktree gate
+
+Give each ticket its own feature worktree so concurrent factories cannot alter
+the user's primary checkout or share an application stack.
+
+After resolving the ticket identity and confirming that its approved Spec, ACs
+and ASs exist, but before changing files or starting Aspire:
+
+1. Determine the repository's base branch and ticket branch name using its
+   documented conventions. Fetch the latest base without changing or cleaning
+   the user's current checkout.
+2. Inspect existing Git worktrees and branches. If the current directory is
+   already the dedicated worktree for this ticket, keep using it. Otherwise, if
+   a healthy dedicated worktree for the same ticket already exists, reuse it;
+   do not create a duplicate.
+3. If none exists, create a new feature branch and worktree from the latest base
+   branch. Use a stable ticket-derived path and branch name so a rerun can find
+   them.
+4. Move the active host session into that worktree when the host supports
+   session relocation. Otherwise run every remaining command with that
+   worktree as its working directory.
+5. Verify the selected worktree, branch and fixed base before implementation.
+
+Never create a nested worktree. Never reset, clean, overwrite or delete an
+existing worktree or branch to make the gate pass. Preserve user changes. If an
+existing ticket worktree is ambiguous, points at an unexpected branch, or
+cannot be reused safely, stop and report the exact conflict.
+
+Keep the feature worktree through implementation, acceptance testing, evidence
+generation and pull-request creation. Do not remove it automatically; cleanup
+is a separate user-approved action after delivery.
+
 ## Aspire gate
 
 Load the installed `aspire` skill first.
@@ -74,9 +106,22 @@ If the CLI or repository integration is absent, stop. Ask the user to install
 Aspire or aspireify the repository, whichever is missing, then rerun this skill.
 Do not install, scaffold or partially implement the ticket in this run.
 
-Start and restart the app only through `aspire run`. Read the dashboard/resource
-state and logs for readiness. Do not bypass Aspire by starting an individual app
-with `npm`, `dotnet`, Docker Compose or another dev command.
+Start and restart the app only through `aspire run` from the ticket worktree.
+Prefer a new isolated Aspire stack for the ticket. Allocate collision-free host
+ports and a ticket-specific persistent volume through the AppHost's supported
+parameters; do not share the default database volume or ports with another
+active stack. Keep the selected parameters stable for the life of the worktree
+so retries target the same stack.
+
+If a healthy Aspire stack already belongs to this exact ticket worktree and its
+parameters and endpoints still match, reuse it instead of creating another one.
+Do not reuse a stack from the primary checkout, another ticket, or the BEFORE
+evidence worktree. Record the ticket stack's endpoint and parameters for
+Playwright, video evidence and later restarts.
+
+Read the dashboard/resource state and logs for readiness. Do not bypass Aspire
+by starting an individual app with `npm`, `dotnet`, Docker Compose or another
+dev command.
 
 Use isolated test accounts, synthetic data and controlled services. Never start
 or test against production or real customer data.
@@ -118,7 +163,8 @@ the completed bootstrap work.
 The execution order is strict:
 
 ```text
-Aspire gate → Matt implement contract → autonomous Playwright bootstrap
+ticket admission → ticket worktree → isolated Aspire gate
+→ Matt implement contract → autonomous Playwright bootstrap
 → planner → generator → healer → walkthrough video → pull request
 ```
 
