@@ -1,0 +1,23 @@
+# Optional project configuration for fresh-eyes-review.
+# Copy to .agents/fresh-eyes.yml and replace these fabricated examples.
+
+max_rounds: 2
+
+recipients:
+  executive:
+    role: Executive sponsor
+    persona: Wants the decision, supporting numbers, business impact, and risk. Has no implementation context.
+
+  operations:
+    role: Operations lead
+    persona: Knows the daily workflow and user-facing screens, but not source code or infrastructure.
+
+message_contracts:
+  decision-request:
+    shape: Context in one sentence; numbered options; recommendation; default if there is no reply; needed-by date.
+
+  status-update:
+    shape: Current state first; evidence; impact; owner and next step; next update time.
+
+  announcement:
+    shape: What changed; who is affected; when it takes effect; required action or "no action required"; support path.

@@ -5,6 +5,19 @@ own `SKILL.md`.
 
 ## Skills
 
+### [fresh-eyes-review](fresh-eyes-review/)
+
+Reviews an outbound message from the recipient's perspective in a fresh context before it is sent. The reader sees only
+the recipient persona, visible conversation, expected message shape, and exact draft. It reports what the message means,
+what action it requires, and what remains unclear. The writer may revise once; unresolved drafts stop as `BLOCKED`.
+
+The skill has no organization-specific names or workflow. Projects can optionally define repeat recipient personas and
+message contracts in `.agents/fresh-eyes.yml`.
+
+See [`fresh-eyes-review/SKILL.md`](fresh-eyes-review/SKILL.md) for the workflow and
+[`fresh-eyes-review/references/fresh-eyes.example.yml`](fresh-eyes-review/references/fresh-eyes.example.yml) for optional
+configuration.
+
 ### [implement-factory](implement-factory/)
 
 Takes one fully triaged, agent-ready ticket from Matt Pocock's `implement` workflow to a ready-for-review pull request
@@ -85,13 +98,14 @@ copy into `~/.pi/agent/skills/` or the project's `.agents/skills/`.
 
 ```bash
 git clone https://github.com/nghiahsgs/skills
+cp -R skills/fresh-eyes-review ~/.claude/skills/
 cp -R skills/implement-factory ~/.claude/skills/
 cp -R skills/scenario-walkthrough-video ~/.claude/skills/
 cp -R skills/readable-iso ~/.claude/skills/
 cp -R skills/explain-anything ~/.claude/skills/
 ```
 
-`readable-iso` and `explain-anything` are standalone single-file skills with no scripts or extra requirements.
+`fresh-eyes-review`, `readable-iso`, and `explain-anything` have no scripts or runtime dependencies.
 
 `implement-factory` expects the project's Matt Pocock implementation skills, an
 existing .NET Aspire app setup, and Playwright Test agents. If Aspire is not
