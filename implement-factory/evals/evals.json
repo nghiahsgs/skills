@@ -21,6 +21,17 @@
       ]
     },
     {
+      "name": "repository has no Playwright setup",
+      "prompt": "/implement-factory WEB-44; Aspire works but @playwright/test, config and seed are absent",
+      "assertions": [
+        "Does not stop or ask the user to install Playwright",
+        "Runs the Matt implement contract before downstream acceptance tooling",
+        "Installs Playwright with the repository package manager",
+        "Creates a safe config and seed using the Aspire endpoint and synthetic fixtures",
+        "Generates planner, generator and healer definitions"
+      ]
+    },
+    {
       "name": "ticket missing acceptance scenarios",
       "prompt": "/implement-factory WEB-43",
       "assertions": [

@@ -12,6 +12,10 @@ and a verified walkthrough video. It starts the app only through an existing .NE
 planner → generator → healer agents, honest red/base and green/branch evidence, and `scenario-walkthrough-video`, with
 review gates that prevent test healing from hiding product regressions.
 
+Aspire is the sole user-provided prerequisite. After that gate passes, the
+factory installs and configures missing Playwright, browser, agent and video
+tooling itself and includes project bootstrap changes in the ticket PR.
+
 Input must already include an approved Spec, observable acceptance criteria (ACs), and approved acceptance scenarios
 (ASs). Output is a PR URL plus an MP4 link or absolute local path.
 
@@ -46,6 +50,19 @@ existing .NET Aspire app setup, and Playwright Test agents. If Aspire is not
 installed or the repo is not Aspire-enabled, the skill stops and asks the user
 to set it up first. It uses the sibling `scenario-walkthrough-video` skill from
 this repository.
+
+### OpenCode command
+
+OpenCode V2 invokes a skill directly with `@implement-factory <ticket>`, not
+`$implement-factory`. To also provide `/implement-factory <ticket>`:
+
+```bash
+mkdir -p .opencode/commands
+cp skills/implement-factory/integrations/opencode/implement-factory.md \
+  .opencode/commands/implement-factory.md
+```
+
+OpenCode reloads the new command automatically.
 
 ## Requirements (scenario-walkthrough-video)
 
