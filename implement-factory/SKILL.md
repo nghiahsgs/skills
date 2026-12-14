@@ -3,7 +3,7 @@ name: implement-factory
 description: "Implement one agent-ready ticket, generate and heal its Playwright acceptance tests, then deliver a pull request and verified walkthrough video."
 disable-model-invocation: true
 metadata:
-  version: 0.5.0
+  version: 0.6.0
 ---
 
 # Implement factory
@@ -33,6 +33,35 @@ verified walkthrough MP4.
 
 This factory keeps Matt Pocock's `implement` contract verbatim, then adds Aspire,
 Playwright Test Agents, evidence video and PR delivery around it.
+
+## Version gate
+
+Before fetching or changing a ticket, run:
+
+```bash
+python3 <skill-directory>/scripts/check_version.py
+```
+
+The script compares this installed `SKILL.md` frontmatter's
+`metadata.version` with the same field on
+`nghiahsgs/skills/main/implement-factory/SKILL.md`. Treat the local frontmatter
+as the only local version source.
+
+Handle its JSON `status` as follows:
+
+- `current`: continue.
+- `local_newer`: continue and note that the installed development copy is ahead.
+- `unavailable`: warn that the remote check could not run, then continue with
+  the installed copy. A GitHub or network outage must not block ticket work.
+- `update_available`: stop before ticket admission, worktree creation or any
+  other side effect. Report local and remote versions and ask the user to sync
+  the complete `implement-factory` directory, validate it, and rerun in a new
+  session.
+- `invalid_local`: stop because the installed skill cannot be versioned safely.
+
+This gate only reads remote text to extract a version. Never execute remote
+content, silently overwrite the installed skill, or continue the current run
+under a newly downloaded instruction set.
 
 ## Matt skill authority
 
@@ -227,7 +256,8 @@ the completed bootstrap work.
 The execution order is strict:
 
 ```text
-ticket admission → evidence destination → ticket worktree → isolated Aspire gate
+version gate → ticket admission → evidence destination
+→ ticket worktree → isolated Aspire gate
 → Matt implement contract → autonomous Playwright bootstrap
 → planner → generator → healer → walkthrough video → pull request
 ```
