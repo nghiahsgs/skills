@@ -44,22 +44,34 @@ def still_runs(diffs, fps, thr, min_len, skip=()):
 
 
 def card_ranges(script, framerate):
-    """[(start_s, end_s)] of the intro, list and closing cards of a script.json (scene frames come from frame.html's rules)."""
+    """Card ranges from script.json, including the narrative and per-scenario explanation cards."""
     fps = script["fps"]
     cards = script["cards"]
 
     def frames(segs):
         return round(sum((e - s) / sp for s, e, sp in segs) * fps)
 
-    scene_total = 0
+    ranges = []
+    cursor = cards.get("intro", 0) + cards.get("story", 0) + cards.get("list", 0)
+    if cursor:
+        ranges.append((0, cursor / fps))
     for d in script["scenes"]:
+        intro = cards.get("sceneIntro", 0)
+        if intro:
+            ranges.append((cursor / fps, (cursor + intro) / fps))
+            cursor += intro
         n = frames(d["segs"])
         if script.get("showBefore") and d.get("before"):
             n += frames(d["before"]["segs"])
-        scene_total += n
-    a = cards["intro"] + cards["list"]
-    b = a + scene_total
-    return [(0, a / fps), (b / fps, (b + cards["outro"]) / fps)]
+        cursor += n
+        hold = round(d.get("resultHold", 0) * fps)
+        if hold:
+            ranges.append((cursor / fps, (cursor + hold) / fps))
+            cursor += hold
+    outro = cards.get("outro", 0)
+    if outro:
+        ranges.append((cursor / fps, (cursor + outro) / fps))
+    return ranges
 
 
 def read_diffs(video, fps):

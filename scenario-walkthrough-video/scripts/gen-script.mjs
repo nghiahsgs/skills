@@ -18,15 +18,22 @@
 // "plus":-30} = the value at that dotted path of the scene's meta file, plus an optional offset, or {"fromEvent":-30}):
 // {
 //   "ticket": "DEMO-1", "title": "Hold music in the waiting room", "ticketFile": "./ticket.md",
+//   "story": {
+//     "problem": "Callers heard silence and could not tell whether the call was connected.",
+//     "before": "The old build played no hold music while the caller waited.",
+//     "change": "The waiting room now starts measured hold music after connection.",
+//     "after": "Callers hear a clear waiting signal until the therapist joins."
+//   },
 //   "verdict": ["now-verdict.json"],            // [{s, name, ok, detail}] rows from the verify run (several files are merged)
 //   "beforeVerdict": ["before-verdict.json"],   // the red run's rows (needed only for BEFORE parts)
-//   "where": "scenarios pass on the test environment", "fps": 30, "cards": {"intro":120,"list":105,"outro":210},
+//   "where": "scenarios pass on the test environment", "fps": 30,
+//   "cards": {"intro":150,"story":240,"list":180,"sceneIntro":75,"outro":240},
 //   "source": "now-run1-therapist.webm", "meta": "now-run1-meta.json", "crop": [960,372,0,0],
 //   "signal": {"on":"MUSIC ON","off":"SILENT"},                // omit for a feature with no on/off state
 //   "music": {"file":"music.mp3","volume":0.7},                // omit for a silent video
 //   "footnote": "...",
 //   "scenes": [{
-//     "id": "S2.1", "clip": "s21",
+//     "id": "S2.1", "clip": "s21", "proof": "The caller hears music while waiting.",
 //     "at": {"path":"intervals.therapist.0.a"},               // the event (measuredAt)
 //     "timer0": {"path":"intervals.therapist.0.a","plus":-30},// optional, see warning below
 //     "musicIntervals": "intervals.therapist",                // optional: array of {a,b} (or [a,b]) in this scene's meta
@@ -53,6 +60,10 @@ const readJson = (p) => JSON.parse(fs.readFileSync(rel(p), 'utf8'));
 const plan = readJson(planPath);
 const warn = (m) => console.warn('WARN ' + m);
 const die = (m) => { console.error('ERROR ' + m); process.exit(1); };
+const storyKeys = ['problem', 'before', 'change', 'after'];
+if (!plan.story || storyKeys.some((key) => typeof plan.story[key] !== 'string' || !plan.story[key].trim())) {
+  die(`plan.story must contain plain-language ${storyKeys.join(', ')} text sourced from the approved ticket and implemented change`);
+}
 
 // ---- ticket Gherkin ----
 const md = fs.readFileSync(rel(plan.ticketFile), 'utf8');
@@ -61,7 +72,7 @@ const scen = {};
 {
   let cur = null;
   for (const raw of gherkin.split('\n')) {
-    const l = raw.trim(); const m = l.match(/^Scenario: (S[\w.-]+) (.*)$/);
+    const l = raw.trim(); const m = l.match(/^Scenario:\s+(\S+)\s+(.*)$/);
     if (m) { cur = scen[m[1]] = { id: m[1], name: m[2], steps: [] }; continue; }
     if (cur && /^(Given|When|Then|And|But) /.test(l)) cur.steps.push(l);
   }
@@ -71,7 +82,10 @@ const scen = {};
 const rows = (files) => (files || []).flatMap((f) => readJson(f));
 const vrows = rows(plan.verdict); const brows = rows(plan.beforeVerdict);
 if (!vrows.length) die('plan.verdict is empty: the video needs the verdict file of the passing run');
-const idsOf = (s) => [...String(s).matchAll(/S-new-[a-z]+|S\d+(?:\.\d+)*/g)].map((m) => m[0]);
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const scenarioIds = (plan.scenes || []).map((scene) => scene.id).sort((a, b) => b.length - a.length);
+const idPatterns = scenarioIds.map((id) => [id, new RegExp(`(?:^|[^\\w.-])${escapeRe(id)}(?=$|[^\\w.-])`)]);
+const idsOf = (s) => idPatterns.filter(([, pattern]) => pattern.test(String(s))).map(([id]) => id);
 const byId = {};
 for (const r of vrows) for (const id of idsOf(r.s)) (byId[id] ||= []).push(r);
 const total = Object.keys(byId).length;
@@ -124,13 +138,34 @@ const scenes = plan.scenes.map((sc) => {
   const status = vr.every((r) => r.ok) ? 'pass' : 'fail';
   const when = g.steps.find((l) => /^When /.test(l)) || g.steps.find((l) => /^Given /.test(l)) || g.steps[0]; const then = g.steps.find((l) => /^Then /.test(l)) || g.steps[g.steps.length - 1];
   const caps = (sc.caps || [{ from: 0, text: short(when, sc.id) }, { from: at, text: short(then, sc.id) }]).map((c) => ({ from: r3(num(c.from, mf, { at })), text: c.text }));
-  const d = { id: sc.id, title: g.name, clip: sc.clip, segs: focus ? focus.segs : segs, caps, measuredAt: at, measured, status };
+  const setupStep = g.steps.find((l) => /^Given /.test(l)) || g.steps[0];
+  const proofStep = then || g.steps[g.steps.length - 1];
+  const plainStep = (text) => text.replace(/^(Given|When|Then|And|But) /, '').replace(/\s+/g, ' ').trim();
+  const d = {
+    id: sc.id,
+    title: g.name,
+    chapter: sc.chapter || 'ACCEPTANCE PROOF',
+    setup: sc.setup || plainStep(setupStep),
+    proof: sc.proof || plainStep(proofStep),
+    clip: sc.clip,
+    segs: focus ? focus.segs : segs,
+    caps,
+    measuredAt: at,
+    measured,
+    status,
+    resultHold: sc.resultHold ?? plan.resultHold ?? 3,
+  };
   if (sc.rec) d.recNow = sc.rec; // per-scene header text over the panel (e.g. a drawn page)
   if (sc.source) d.source = out(sc.source);
   if (sc.crop) d.crop = sc.crop;
   if (t0 !== undefined) { d.timer0 = t0; if (sc.timerTarget) d.timerTarget = sc.timerTarget; if (sc.timerLabel) d.timerLabel = sc.timerLabel; }
   if (sc.zoom) d.zoom = sc.zoom;
-  if (focus) { d.zoomKeys = focus.zoomKeys; d.labels = focus.labels; console.log(`${sc.id}: focus ${focus.groups} action window(s), ${focus.labels.length} cut load(s), ${outSeconds(focus.segs).toFixed(1)} s`); }
+  if (focus) {
+    d.zoomKeys = focus.zoomKeys;
+    d.clickRings = focus.clickRings;
+    d.labels = focus.labels;
+    console.log(`${sc.id}: focus ${focus.groups} action window(s), ${focus.clickRings.length} click ring(s), ${focus.labels.length} cut load(s), ${outSeconds(focus.segs).toFixed(1)} s`);
+  }
   if (sc.musicIntervals) {
     const arr = dig(meta(mf), sc.musicIntervals) || [];
     d.musicIntervals = arr.map((i) => (Array.isArray(i) ? i : [r3(i.a), r3(i.b)]));
@@ -140,7 +175,7 @@ const scenes = plan.scenes.map((sc) => {
     const br = pick(brows, b.rows, sc.id);
     if (!br.length) die(`no BEFORE verdict row for ${sc.id}: give before.rows or beforeVerdict`);
     if (br.every((r) => r.ok)) warn(`${sc.id}: the BEFORE rows all pass: that is not a red run`);
-    const bmeasured = br.map((r) => r.detail).join(' · ');
+    const bmeasured = b.observed || br.map((r) => r.detail).join(' · ');
     d.before = { clip: sc.clip + '_before', source: out(b.source || source), segs: [[r3(Math.max(0, bat - len * 0.6)), r3(bat + len * 0.4), 1]],
       text: b.text || 'Old build: ' + short(then, sc.id), measured: bmeasured };
     if (b.rec) d.recBefore = b.rec;
@@ -150,8 +185,16 @@ const scenes = plan.scenes.map((sc) => {
   return d;
 });
 
-const script = { fps: plan.fps || 30, ticket: plan.ticket, title: plan.title, result: { pass, total, where: plan.where || 'scenarios pass on the test environment' },
-  cards: plan.cards || { intro: 120, list: 105, outro: 210 }, showBefore };
+const defaultCards = { intro: 150, story: 240, list: 180, sceneIntro: 90, outro: 240 };
+const script = {
+  fps: plan.fps || 30,
+  ticket: plan.ticket,
+  title: plan.title,
+  story: Object.fromEntries(storyKeys.map((key) => [key, plan.story[key].trim()])),
+  result: { pass, total, where: plan.where || 'scenarios pass on the test environment' },
+  cards: { ...defaultCards, ...(plan.cards || {}) },
+  showBefore,
+};
 if (plan.music) script.music = { file: out(plan.music.file), volume: plan.music.volume ?? 0.7, intervals: [] };
 script.footnote = plan.footnote;
 if (plan.recNow) script.recNow = plan.recNow; // optional header text over the panel (default "real recording · test environment")

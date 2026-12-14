@@ -31,9 +31,9 @@ class StillRuns(unittest.TestCase):
         self.assertEqual(len(still_runs(diffs, 10, 6, 2.0)), 1)
 
     def test_card_ranges_from_script(self):
-        s = {"fps": 30, "cards": {"intro": 120, "list": 90, "outro": 150}, "showBefore": False,
-             "scenes": [{"segs": [[0, 10, 1]]}]}
-        self.assertEqual(card_ranges(s, 10), [(0, 7.0), (17.0, 22.0)])
+        s = {"fps": 30, "cards": {"intro": 120, "story": 180, "list": 90, "sceneIntro": 60, "outro": 150}, "showBefore": False,
+              "scenes": [{"segs": [[0, 10, 1]]}]}
+        self.assertEqual(card_ranges(s, 10), [(0, 13.0), (13.0, 15.0), (25.0, 30.0)])
 
 
 if __name__ == "__main__":

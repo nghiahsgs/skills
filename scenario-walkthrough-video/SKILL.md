@@ -11,14 +11,17 @@ ffmpeg cuts and encodes, one HTML page draws each frame, Playwright screenshots 
 
 Fixed shape:
 
-1. **Result card.** Ticket id, feature name, `N of M scenarios pass`. Verdict first, always.
-2. **List card.** The scenarios this video shows.
-3. **One scene per scenario:** an optional **BEFORE** (2-3 s of the red run, red frame, `FAIL · measured: ...`) played right
-   before **NOW** (the real recording, green tag). NOW has scenario id and name on top, the recording in the middle, a bar
-   below with a timer (optional), an on/off signal (optional), one large caption and a `measured:` line that appears
-   after the event.
-4. **Closing card.** Each scenario with pass or FAIL and its measured value, plus one sentence saying what is recorded and
-   what is drawn.
+1. **Outcome card (at least 5 s).** Ticket id, feature name, one plain-language sentence naming the user problem, and
+   `N of M scenarios pass`. The verdict still appears first, but never without context.
+2. **Ticket story card (at least 7 s).** Three large panels: **BEFORE · THE BUG**, **WHAT CHANGED**, and
+   **NOW · USER OUTCOME**. Text comes from the approved ticket and reviewed implementation diff.
+3. **Scenario overview (at least 5 s).** The scenarios this video shows, in the order a reviewer will see them.
+4. **One chapter per scenario:** a 3 s **CHAPTER BREAK** names the next scenario, says what it proves, and counts down
+   so viewers can pause or reorient. Then an optional **BEFORE**
+   (at least 3 s of the red run, red frame, `FAIL · observed: ...`) immediately before **NOW** (the real recording,
+   green tag). NOW holds the measured result for at least 3 s.
+5. **Closing card (at least 7 s).** Each scenario with pass or FAIL and its measured value, plus one sentence saying what
+   is recorded and what is drawn.
 
 Two cuts from the same plan: **short team cut ~45 s** (3-5 scenarios, BEFORE optional: `--before off`), **PR cut** (every
 filmable scenario, BEFORE kept: `--before on`; scenarios that cannot be filmed are named on the closing card with the
@@ -36,6 +39,14 @@ reason, never silently dropped).
 - **BEFORE comes from the red run of the same scenario** (old build, `beforeVerdict` rows must be `ok: false`; the generator
   warns if they are not). If the old build can no longer be replayed, use a captioned card and say so on the closing card.
 - **Source is the passing test run of this feature.** Never write a separate browser script for the video.
+- **Tell the ticket's story before showing test mechanics.** A viewer with no ticket context must understand who had
+  the problem, what the old behavior was, what changed, and what the user gets now.
+- **Every scenario says why it exists.** Precede its recording with a plain-language `This proves:` statement sourced
+  from its AC/AS. Do not make viewers infer the purpose from a test title.
+- **Use human language.** Verdict details shown on screen describe observable product behavior. Raw locator errors,
+  stack traces and phrases such as `element(s) not found` belong in logs, not the primary caption.
+- **Readable pacing is a correctness requirement.** Do not optimize the PR cut for minimum duration. Context cards,
+  proof cards and measured results must remain long enough to read at normal speed.
 - **Say what is drawn.** Keep the `footnote` sentence on the closing card.
 - **Do not commit** recordings, frames or rendered videos. Work in a scratch directory.
 
@@ -59,6 +70,9 @@ reason, never silently dropped).
 ## Steps
 
 1. **Plan.** Write `plan.json` (reference at the top of `scripts/gen-script.mjs`; working example in `example/plan.json`).
+   Add a required `story` object with `problem`, `before`, `change`, and `after`. Ground the first, second and fourth
+   fields in the ticket's AS IS / TO BE language; ground `change` in the reviewed diff, then phrase it for a product
+   reviewer rather than as a code snippet. Add a `proof` sentence to each scenario.
    One entry per scenario: which recording, which meta path is the event (`"at": {"path": "events.saveToast"}`),
    optional timer start, optional BEFORE window. Short cut: one happy scenario per acceptance criterion first, then the
    edge a viewer would ask about. Propose the list and get it approved before rendering.
@@ -66,8 +80,8 @@ reason, never silently dropped).
    ```bash
    node scripts/gen-script.mjs --plan <plan.json> --out <work>/script.json --before on   # or off for the short cut
    ```
-   It prints `result X of Y scenarios pass (from <verdict files>)` and WARNs about derived timer starts, truncated
-   captions (limit 45 characters) and BEFORE rows that are not red.
+   It prints `result X of Y scenarios pass (from <verdict files>)` and fails when the required ticket story is absent.
+   It also WARNs about derived timer starts, truncated captions and BEFORE rows that are not red.
 3. **Prepare clips and frames** (always `python3 -I`):
    ```bash
    python3 -I scripts/prepare.py --script <script.json> --work <work dir>
@@ -79,7 +93,7 @@ reason, never silently dropped).
    cd <work dir> && npm i playwright-core
    node <skill>/scripts/render.mjs --script <script.json> --work <work dir> --stills 60,200,400,900
    ```
-   Open the PNGs in `<work dir>/out/png/`. Look for: caption wrapping to three lines, a zoom that pushes the target off
+   Open the PNGs in `<work dir>/out/png/`. Look for: caption wrapping to three lines, a click ring that misses its target,
    screen, a timer that does not reach its end value, a signal that is on while the recording shows it off, a burned-in
    card or caption from the recording leaking into a window.
 5. **Render.** `node <skill>/scripts/render.mjs --script <script.json> --work <work dir>` -> `<work>/out/<ticket>-scenario-video.mp4`.
@@ -91,7 +105,7 @@ reason, never silently dropped).
    - Audio (only when `music` is set): loudness inside and outside each printed music range:
      `ffmpeg -ss <t> -t 1 -i <video> -af volumedetect -vn -f null - 2>&1 | grep mean_volume`; inside audible, outside silent.
    - Contact sheet: `ffmpeg -i <video> -vf "fps=1/5,scale=640:-1,tile=4x3" -frames:v 1 sheet.jpg`, read it.
-   - **Review checklist** (a person, or a second agent that sees ONLY the acceptance criteria, the scenarios and sampled
+   - **Review checklist** (a person, or a second agent that sees ONLY the ticket story, acceptance criteria, scenarios and sampled
      frames every 2-3 s plus, for audio, the waveform and a `silencedetect` map). Per scenario: shown / not shown /
      contradicted (frame + timestamp). Flag: verdict not first, two screens at once, captions too small, a drawn element
      without its meaning, personal data of a real person, a BEFORE that is not red, sound where the scenario says silence,
@@ -99,23 +113,27 @@ reason, never silently dropped).
      Fix the seed, not the frame: data on screen must look real (fabricated names, real-looking codes, every linked record
      present). Also flag **visible UI defects** in the product itself (a control misaligned with its label, text cut off
      or overlapping, a button half hidden, broken layout at the recorded size): file each one in your tracker and name it
-     in the post. Check **pacing**: every click slowed with the zoom on it, loading over 3 s fast-forwarded, no still
+     in the post. Check **pacing**: every click slowed with a ring on it, loading over 3 s fast-forwarded, no still
      frame over 2 s, captions readable at phone size. Fix and review again (at most 2 rounds).
-   - **Comprehension test (optional):** give a reviewer the feature's context, acceptance criteria and scenarios plus the
-     video as frames (one per scene and per caption change, in order, with the caption text). Ask: (1) what problem did
-     the user have before, (2) what changed, (3) which scenario ids are shown and which are missing, (4) what is
-     unclear. Pass = (1) and (2) match the ticket's AS IS -> TO BE and every scenario id is named as shown. Otherwise
-     re-record or re-caption the video (never the brief) and test again, at most 2 rounds.
+   - **Comprehension gate (required):** give a fresh-context reviewer only the rendered video as ordered frames and
+     captions. Do not give them the implementation transcript. Ask: (1) who had what problem before, (2) what behavior
+     changed, (3) what the user gets now, (4) what each scenario group proves, and (5) what remains unclear. Pass only
+     when answers 1-3 match the approved ticket, every scenario is accounted for, and nothing material is unclear.
+     Technical checks, a green suite and a readable contact sheet do not substitute for this gate. Re-caption,
+     re-pace or re-render and test again, at most 2 rounds.
    - Report what you checked and what you did not (for example: not listened to by a person).
 
 ## Focus mode (the default; `--focus off` gives the old segments)
 
-Easier to watch: slow and zoom on each action, hold each result, skip loading. Per scene:
+Easier to watch: slow each action and mark clicks without changing the viewer's spatial context, hold each result, and skip loading without making the interaction look
+unnaturally frantic. Per scene:
 
-- **Action** (click or typing): ~2 s around it at 0.5x, 1.6x zoom centred on the element, eased in and out; clicks closer
-  than 2 s share one window and pan.
-- **Result:** 1.5 s at 1x right after, zoomed on the result box (`markResult`), else on the click area.
-- **Wait:** 16x with a speed badge; a wait over 3 s is cut to 1 s and labelled `⏩ loading N s`.
+- **Action** (click or typing): ~2.5 s around it at 0.65x. Keep the full screen visible and draw a short amber ring at
+   each click. Clicks closer than 2 s share one action window.
+- **Result:** 3 s at 1x right after. Keep the full screen visible so the viewer does not have to reorient.
+- **Zoom is exceptional, not the default.** Use `focusOpts.zoom` only when the target is genuinely unreadable at 1x;
+  prefer a click ring because repeated zooming and panning makes browser walkthroughs harder to follow.
+- **Wait:** 8x with a speed badge; a wait over 3 s is cut to 1.5 s and labelled `⏩ loading N s`.
 
 Record with `overlay.mjs`: `installOverlay(page)` right after `newPage()` (starts the action clock), then `moveAndClick`,
 `typeInto(page, locator, text)` and `markResult(page, locator)`, and `saveActions(page, metaFile)` at the end (adds
@@ -135,7 +153,9 @@ segments, so old plans render unchanged.
 |---|---|
 | `fps` | Output frame rate. 30. |
 | `ticket`, `title` | Result card; `ticket` also names the output file. |
+| `story` | Required `{problem,before,change,after}` ticket narrative rendered before the scenario list. |
 | `result` | `{pass, total, where}`. From the verdict. The number turns red when `pass < total`. |
+| `cards` | Frame counts for `intro`, `story`, `list`, `sceneIntro`, and `outro`. Defaults enforce readable holds. |
 | `showBefore` | `true`: each scene's `before` part is cut and played before NOW. |
 | `cards` | Length in frames of `intro`, `list`, `outro`. |
 | `source` | Raw recording, path relative to `script.json`. A scene or a `before` may set its own `source`. |
@@ -144,12 +164,13 @@ segments, so old plans render unchanged.
 | `music` | Optional `{file, volume, intervals}`; `intervals` are `[start, end]` in source seconds from the measurement file. A scene may carry its own `musicIntervals` (its recording differs). Omit for a silent video. |
 | `footnote` | Closing-card sentence: what is recorded, what is drawn. |
 | `scenes[].id`, `.title` | Scenario id and name (from the Gherkin). |
+| `scenes[].chapter`, `.setup`, `.proof` | Human-readable scenario introduction; `proof` explains why the AS matters. |
 | `scenes[].clip` | Name of the cut clip and its frames folder. |
 | `scenes[].segs` | `[[source start, source end, speed], ...]`. Waiting runs at 8, events at 1; the generator starts the event segment 3 s before the event. |
 | `scenes[].timer0`, `.timerTarget`, `.timerLabel` | Optional counted wait: source second it begins (default target 30, label `seconds<br>alone`). |
 | `scenes[].caps` | `[{from, text}]`, `from` in source seconds, each text under 45 characters. |
 | `scenes[].measuredAt`, `.measured`, `.status` | Event second; verdict `detail` text; `pass`/`fail` from the verdict `ok`. |
-| `scenes[].zoomKeys`, `.labels` | Focus mode: `[{t, s, u, v}]` eased zoom keys and `[{from, to, text}]` cut-wait labels, source seconds. |
+| `scenes[].clickRings`, `.zoomKeys`, `.labels` | Focus mode: click positions, optional eased zoom keys, and cut-wait labels, all in source seconds. |
 | `scenes[].zoom` | `[t0, t1, scale, originX%, originY%]` (origin optional, default top centre `50, 4`). |
 | `scenes[].before` | `{clip, source, segs, text, measured, crop?, zoom?}`: 2-3 s from the red run; `measured` is the red verdict's `detail`. |
 
@@ -178,6 +199,7 @@ on screen. Use only audio you have the right to use.
 - **Fixed 2.58:1 video panel** wastes a 16:9 recording (496 of 720 px rows visible); a `crop` per scene is the workaround.
 - **No annotation primitive:** no highlight box or arrow on the element that changed. A click is visible only if the
   recording shows the ring; an auto-scrolled page hides it. Candidate: `scenes[].mark` `{x, y, w, h, from, to}`.
-- **Default captions are the Gherkin When/Then lines**; fine for short ones, give `caps` in the plan when they are not.
+- **Default captions are the Gherkin When/Then lines.** Give `caps` and `proof` in the plan when those lines do not
+  explain the behavior clearly to somebody who has not read the ticket.
 - A scene has one NOW window; scenarios whose proof is two moments far apart need two scenes.
 - One recording per scene; the on/off signal fits a state that switches (audio, banner, status).
