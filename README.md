@@ -38,6 +38,27 @@ on/off signal and timer overlays, optional audio, two cuts (short team cut, full
 See [`scenario-walkthrough-video/SKILL.md`](scenario-walkthrough-video/SKILL.md) for the full method and
 [`scenario-walkthrough-video/example/`](scenario-walkthrough-video/example/) for a fabricated example.
 
+### [readable-iso](readable-iso/)
+
+Rewrites an explanation in plain language per ISO 24495-1 — short sentences, one idea per sentence, no metaphors,
+jargon defined in the same sentence or dropped. Use when the user says something is hard to understand ("khó hiểu",
+"nói lại dễ hiểu", "explain like I'm busy"). Target is the agent's own previous answer or any text/output the user
+points at. Reply in the language the user writes in.
+
+See [`readable-iso/SKILL.md`](readable-iso/SKILL.md) for the four ISO 24495-1 principles in order.
+
+### [explain-anything](explain-anything/)
+
+Explains something that already exists — work the agent just did, a diff, a repo, a config, a decision — in plain
+language per ISO 24495-1, grounded in re-read evidence, and closes every turn with three follow-up questions the
+reader can pick. Rule 0: never explain past work from conversation memory — re-run `git diff`, `git log -p`, re-open
+the files, and cite every claim as `path:line`.
+
+Complements `readable-iso`: readable-iso rewrites text you already have; explain-anything re-reads the evidence first,
+then explains, then opens a question menu (5 Whys in miniature) so the reader can keep digging.
+
+See [`explain-anything/SKILL.md`](explain-anything/SKILL.md) for the full method.
+
 ## Install a skill
 
 Copy the skill's folder into `~/.claude/skills/` (all projects) or `<project>/.claude/skills/` (one project). For pi,
@@ -47,7 +68,11 @@ copy into `~/.pi/agent/skills/` or the project's `.agents/skills/`.
 git clone https://github.com/nghiahsgs/skills
 cp -R skills/implement-factory ~/.claude/skills/
 cp -R skills/scenario-walkthrough-video ~/.claude/skills/
+cp -R skills/readable-iso ~/.claude/skills/
+cp -R skills/explain-anything ~/.claude/skills/
 ```
+
+`readable-iso` and `explain-anything` are standalone single-file skills with no scripts or extra requirements.
 
 `implement-factory` expects the project's Matt Pocock implementation skills, an
 existing .NET Aspire app setup, and Playwright Test agents. If Aspire is not
