@@ -24,6 +24,9 @@ ports and a ticket-specific data volume.
 The implementation phase is governed by the project-installed Matt Pocock
 `implement`, `tdd` and two-axis `code-review` skills. Host-required CK/global
 skills may assist, but never replace or complete those Matt phases.
+The Standards and Spec review axes run in separate fresh-context sub-agents and
+prefer two distinct high-capability models selected dynamically from the
+current host's available model catalog.
 
 Input must already include an approved Spec, observable acceptance criteria (ACs), and approved acceptance scenarios
 (ASs). Output is a PR URL plus an MP4 link or absolute local path.

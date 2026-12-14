@@ -3,7 +3,7 @@ name: implement-factory
 description: "Implement one agent-ready ticket, generate and heal its Playwright acceptance tests, then deliver a pull request and verified walkthrough video."
 disable-model-invocation: true
 metadata:
-  version: 0.3.0
+  version: 0.4.0
 ---
 
 # Implement factory
@@ -58,6 +58,26 @@ as supporting tools. They cannot reorder, weaken, skip or satisfy a Matt phase.
 In particular, a generic `code-reviewer` run does not complete the implementation
 contract. Before Playwright bootstrap, run Matt's two-axis `code-review` against
 the feature branch's fixed base and commit any fixes it finds.
+
+### Review model diversity
+
+Run Matt's Standards and Spec axes as two separate review sub-agents with fresh
+contexts, as required by the `code-review` contract. Prefer two distinct,
+high-capability chat models so the reviews benefit from independent reasoning
+as well as independent context.
+
+Discover the models available to the current host at review time and choose the
+two strongest suitable review models yourself. Consider reasoning quality,
+code-review ability, context capacity and active model status. Do not hard-code
+provider or model IDs, ask the user to choose routinely, or select a cheaper or
+faster model when a materially stronger suitable model is available.
+
+Assign one selected model to Standards and the other to Spec, and launch both
+sub-agents in parallel. If the host cannot select sub-agent models, or fewer
+than two suitable high-capability models are available, keep the two fresh
+review contexts and use the strongest available fallback. Record the chosen
+model for each axis and any fallback in the review evidence. Model diversity
+improves the review but never replaces either axis.
 
 ## Ticket worktree gate
 
