@@ -16,7 +16,8 @@ Fixed shape:
 2. **Ticket story card (at least 7 s).** Three large panels: **BEFORE · THE BUG**, **WHAT CHANGED**, and
    **NOW · USER OUTCOME**. Text comes from the approved ticket and reviewed implementation diff.
 3. **Scenario overview (at least 5 s).** The scenarios this video shows, in the order a reviewer will see them.
-4. **One chapter per scenario:** a 2.5 s explanation card says what the scenario proves, then an optional **BEFORE**
+4. **One chapter per scenario:** a 3 s **CHAPTER BREAK** names the next scenario, says what it proves, and counts down
+   so viewers can pause or reorient. Then an optional **BEFORE**
    (at least 3 s of the red run, red frame, `FAIL · observed: ...`) immediately before **NOW** (the real recording,
    green tag). NOW holds the measured result for at least 3 s.
 5. **Closing card (at least 7 s).** Each scenario with pass or FAIL and its measured value, plus one sentence saying what
@@ -92,7 +93,7 @@ reason, never silently dropped).
    cd <work dir> && npm i playwright-core
    node <skill>/scripts/render.mjs --script <script.json> --work <work dir> --stills 60,200,400,900
    ```
-   Open the PNGs in `<work dir>/out/png/`. Look for: caption wrapping to three lines, a zoom that pushes the target off
+   Open the PNGs in `<work dir>/out/png/`. Look for: caption wrapping to three lines, a click ring that misses its target,
    screen, a timer that does not reach its end value, a signal that is on while the recording shows it off, a burned-in
    card or caption from the recording leaking into a window.
 5. **Render.** `node <skill>/scripts/render.mjs --script <script.json> --work <work dir>` -> `<work>/out/<ticket>-scenario-video.mp4`.
@@ -112,7 +113,7 @@ reason, never silently dropped).
      Fix the seed, not the frame: data on screen must look real (fabricated names, real-looking codes, every linked record
      present). Also flag **visible UI defects** in the product itself (a control misaligned with its label, text cut off
      or overlapping, a button half hidden, broken layout at the recorded size): file each one in your tracker and name it
-     in the post. Check **pacing**: every click slowed with the zoom on it, loading over 3 s fast-forwarded, no still
+     in the post. Check **pacing**: every click slowed with a ring on it, loading over 3 s fast-forwarded, no still
      frame over 2 s, captions readable at phone size. Fix and review again (at most 2 rounds).
    - **Comprehension gate (required):** give a fresh-context reviewer only the rendered video as ordered frames and
      captions. Do not give them the implementation transcript. Ask: (1) who had what problem before, (2) what behavior
@@ -124,12 +125,14 @@ reason, never silently dropped).
 
 ## Focus mode (the default; `--focus off` gives the old segments)
 
-Easier to watch: slow and zoom on each action, hold each result, skip loading without making the interaction look
+Easier to watch: slow each action and mark clicks without changing the viewer's spatial context, hold each result, and skip loading without making the interaction look
 unnaturally frantic. Per scene:
 
-- **Action** (click or typing): ~2.5 s around it at 0.65x, 1.6x zoom centred on the element, eased in and out; clicks closer
-  than 2 s share one window and pan.
-- **Result:** 3 s at 1x right after, zoomed on the result box (`markResult`), else on the click area.
+- **Action** (click or typing): ~2.5 s around it at 0.65x. Keep the full screen visible and draw a short amber ring at
+   each click. Clicks closer than 2 s share one action window.
+- **Result:** 3 s at 1x right after. Keep the full screen visible so the viewer does not have to reorient.
+- **Zoom is exceptional, not the default.** Use `focusOpts.zoom` only when the target is genuinely unreadable at 1x;
+  prefer a click ring because repeated zooming and panning makes browser walkthroughs harder to follow.
 - **Wait:** 8x with a speed badge; a wait over 3 s is cut to 1.5 s and labelled `⏩ loading N s`.
 
 Record with `overlay.mjs`: `installOverlay(page)` right after `newPage()` (starts the action clock), then `moveAndClick`,
@@ -167,7 +170,7 @@ segments, so old plans render unchanged.
 | `scenes[].timer0`, `.timerTarget`, `.timerLabel` | Optional counted wait: source second it begins (default target 30, label `seconds<br>alone`). |
 | `scenes[].caps` | `[{from, text}]`, `from` in source seconds, each text under 45 characters. |
 | `scenes[].measuredAt`, `.measured`, `.status` | Event second; verdict `detail` text; `pass`/`fail` from the verdict `ok`. |
-| `scenes[].zoomKeys`, `.labels` | Focus mode: `[{t, s, u, v}]` eased zoom keys and `[{from, to, text}]` cut-wait labels, source seconds. |
+| `scenes[].clickRings`, `.zoomKeys`, `.labels` | Focus mode: click positions, optional eased zoom keys, and cut-wait labels, all in source seconds. |
 | `scenes[].zoom` | `[t0, t1, scale, originX%, originY%]` (origin optional, default top centre `50, 4`). |
 | `scenes[].before` | `{clip, source, segs, text, measured, crop?, zoom?}`: 2-3 s from the red run; `measured` is the red verdict's `detail`. |
 

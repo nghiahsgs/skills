@@ -16,9 +16,12 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:
 .bar{position:absolute;left:140px;right:140px;top:778px;bottom:26px;display:flex;align-items:center;gap:50px;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:0 40px}
 .wave{display:flex;align-items:center;gap:7px;height:120px}
 .wave i{display:block;width:12px;border-radius:6px}
+.click-ring{position:absolute;border:8px solid var(--amber);border-radius:999px;box-shadow:0 0 0 5px rgba(13,17,23,.72),0 0 28px rgba(242,204,96,.9);pointer-events:none}
 .story-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin-top:48px}
 .story-panel{min-height:360px;background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:34px}
 .story-label{font-family:var(--mono);font-size:27px;font-weight:700;letter-spacing:.1em;margin-bottom:24px}
+.chapter-line{height:8px;background:rgba(255,255,255,.12);border-radius:999px;overflow:hidden;margin-top:46px}
+.chapter-line>div{height:100%;background:var(--amber)}
 </style></head>
 <body><div id="root"></div>
 <script>
@@ -97,11 +100,15 @@ function head(d, f, tagText, tagColor, rec) {
   return `<div class="head" style="opacity:${clamp(f / 12, 0, 1)}"><span class="chip">${esc(d.id)}</span><span class="tag" style="background:${tagColor}">${tagText}</span><div style="font-size:38px;letter-spacing:-.01em;line-height:1.08">${esc(d.title)}</div><div style="margin-left:auto;font-family:var(--mono);font-size:20px;color:var(--dim)">${esc(rec || 'real recording · test environment')}</div></div>`;
 }
 function sceneIntro(d, f, index) {
+  const seconds = Math.max(1, Math.ceil((S.cards.sceneIntro - f) / S.fps));
+  const progress = clamp(f / Math.max(1, S.cards.sceneIntro - 1), 0, 1) * 100;
   return `<div class="card">` +
-    rise(f, 0, `${esc(d.chapter)} · ${index + 1} OF ${S.scenes.length}`, 'font-family:var(--mono);font-size:29px;color:var(--amber);letter-spacing:.12em') +
-    rise(f, 7, `<span class="chip">${esc(d.id)}</span>`, 'margin-top:28px') +
-    rise(f, 13, esc(d.title), 'font-size:70px;line-height:1.08;letter-spacing:-.025em;margin-top:30px;max-width:1500px') +
-    rise(f, 23, `<span style="color:var(--dim)">This proves:</span> ${esc(d.proof)}`, 'font-size:42px;line-height:1.3;margin-top:34px;max-width:1500px') +
+    rise(f, 0, `CHAPTER BREAK · CHECK ${index + 1} OF ${S.scenes.length}`, 'font-family:var(--mono);font-size:29px;color:var(--amber);letter-spacing:.12em') +
+    rise(f, 7, `<span style="font-family:var(--mono);font-size:34px;color:var(--dim)">NEXT</span> <span class="chip">${esc(d.id)}</span>`, 'display:flex;align-items:center;gap:22px;margin-top:28px') +
+    rise(f, 13, esc(d.title), 'font-size:66px;line-height:1.08;letter-spacing:-.025em;margin-top:28px;max-width:1500px') +
+    rise(f, 23, `<span style="color:var(--dim)">This proves:</span> ${esc(d.proof)}`, 'font-size:40px;line-height:1.3;margin-top:30px;max-width:1500px') +
+    `<div class="chapter-line"><div style="width:${progress}%"></div></div>` +
+    `<div style="margin-top:18px;font-family:var(--mono);font-size:25px;color:var(--dim)">Starting next check in ${seconds}… · pause here if needed</div>` +
     `</div>`;
 }
 // zoom: [t0, t1, scale, originX%, originY%]; origin defaults to the top centre (50, 4)
@@ -123,6 +130,13 @@ function panelNote(d, src, speed) {
   if (l) return `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(13,17,23,.55)"><div style="font-family:var(--mono);font-size:84px;font-weight:700;color:var(--amber);background:rgba(13,17,23,.85);padding:22px 48px;border-radius:24px">${esc(l.text)}</div></div>`;
   if (d.zoomKeys && speed > 1) return `<div style="position:absolute;right:22px;top:18px;font-family:var(--mono);font-size:34px;font-weight:700;color:var(--amber);background:rgba(13,17,23,.8);padding:6px 18px;border-radius:12px">⏩ ${Math.round(speed)}x</div>`;
   return '';
+}
+function clickRing(d, src) {
+  const hit = (d.clickRings || []).find((ring) => Math.abs(src - ring.t) <= 0.55);
+  if (!hit) return '';
+  const phase = Math.abs(src - hit.t) / 0.55;
+  const size = 70 + phase * 34;
+  return `<div class="click-ring" style="left:${hit.u * 100}%;top:${hit.v * 100}%;width:${size}px;height:${size}px;opacity:${1 - phase};transform:translate(-50%,-50%)"></div>`;
 }
 function zoomStyle(d, src) {
   if (d.zoomKeys && d.zoomKeys.length) return zoomKeyStyle(d.zoomKeys, src);
@@ -148,7 +162,7 @@ function scene(d, f) {
   const img = `${BASE}frames/${d.clip}/${String(Math.min(playbackFrame + 1, n)).padStart(5, '0')}.jpg`;
   const fin = d.timer0 !== undefined && src >= d.measuredAt ? d.measuredAt - d.timer0 : undefined;
   return head(d, f, 'NOW', 'var(--green)', d.recNow || S.recNow) +
-  `<div class="vid"><img src="${img}" style="${zoomStyle(d, src)}">${panelNote(d, src, speed)}</div>
+  `<div class="vid"><img src="${img}" style="${zoomStyle(d, src)}">${clickRing(d, src)}${panelNote(d, src, speed)}</div>
   <div class="bar">${d.timer0 !== undefined ? timer(Math.max(0, src - d.timer0), speed, fin, d.timerTarget || 30, d.timerLabel || 'seconds<br>alone') : ''}${S.signal ? wave(on, f2) : ''}
     <div style="flex:1;opacity:${capIn};transform:translateY(${(1 - capIn) * 14}px)"><div style="font-size:50px;line-height:1.12;letter-spacing:-.01em">${esc(cap.text)}</div>
     <div style="margin-top:10px;font-family:var(--mono);font-size:30px;color:${d.status === 'fail' ? 'var(--red)' : 'var(--green)'};opacity:${src >= d.measuredAt + 0.4 ? 1 : 0}">${d.status === 'fail' ? 'FAIL · ' : 'PASS · '}observed: ${esc(d.measured)}</div></div></div>`;

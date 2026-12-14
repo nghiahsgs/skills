@@ -160,7 +160,12 @@ const scenes = plan.scenes.map((sc) => {
   if (sc.crop) d.crop = sc.crop;
   if (t0 !== undefined) { d.timer0 = t0; if (sc.timerTarget) d.timerTarget = sc.timerTarget; if (sc.timerLabel) d.timerLabel = sc.timerLabel; }
   if (sc.zoom) d.zoom = sc.zoom;
-  if (focus) { d.zoomKeys = focus.zoomKeys; d.labels = focus.labels; console.log(`${sc.id}: focus ${focus.groups} action window(s), ${focus.labels.length} cut load(s), ${outSeconds(focus.segs).toFixed(1)} s`); }
+  if (focus) {
+    d.zoomKeys = focus.zoomKeys;
+    d.clickRings = focus.clickRings;
+    d.labels = focus.labels;
+    console.log(`${sc.id}: focus ${focus.groups} action window(s), ${focus.clickRings.length} click ring(s), ${focus.labels.length} cut load(s), ${outSeconds(focus.segs).toFixed(1)} s`);
+  }
   if (sc.musicIntervals) {
     const arr = dig(meta(mf), sc.musicIntervals) || [];
     d.musicIntervals = arr.map((i) => (Array.isArray(i) ? i : [r3(i.a), r3(i.b)]));
@@ -180,7 +185,7 @@ const scenes = plan.scenes.map((sc) => {
   return d;
 });
 
-const defaultCards = { intro: 150, story: 240, list: 180, sceneIntro: 75, outro: 240 };
+const defaultCards = { intro: 150, story: 240, list: 180, sceneIntro: 90, outro: 240 };
 const script = {
   fps: plan.fps || 30,
   ticket: plan.ticket,
