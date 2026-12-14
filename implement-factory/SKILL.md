@@ -34,6 +34,31 @@ verified walkthrough MP4.
 This factory keeps Matt Pocock's `implement` contract verbatim, then adds Aspire,
 Playwright Test Agents, evidence video and PR delivery around it.
 
+## Matt skill authority
+
+Matt Pocock's project-installed `implement`, `tdd` and `code-review` skills are
+authoritative for the implementation phase. Locate their exact `SKILL.md` files
+from the repository's skill installation before starting. Recognize the expected
+contracts:
+
+- `implement`: fetch ticket/Spec, use TDD, validate, commit, then code review;
+- `tdd`: pre-agreed public seams and vertical red → green slices;
+- `code-review`: separate Standards and Spec reviews from a fixed point.
+
+Load those exact skills through the host skill mechanism when it resolves to the
+Matt installation. Verify the loaded skill's base directory and contract. If a
+global skill with the same ID shadows it, read the project-installed Matt
+`SKILL.md` directly and follow it as the source of truth.
+
+Do not substitute similarly named CK skills, generic reviewers or debugging
+workflows for Matt's three contracts. A host may require auxiliary skills such
+as `cook`, `fix`, `scout`, `ck-debug` or `sequential-thinking`; treat them only
+as supporting tools. They cannot reorder, weaken, skip or satisfy a Matt phase.
+
+In particular, a generic `code-reviewer` run does not complete the implementation
+contract. Before Playwright bootstrap, run Matt's two-axis `code-review` against
+the feature branch's fixed base and commit any fixes it finds.
+
 ## Aspire gate
 
 Load the installed `aspire` skill first.
@@ -118,7 +143,9 @@ Then call the Skill tool with "code-review" to review the work. Commit any fixes
 ## Factory continuation
 
 Continue only when the verbatim `implement` contract is complete and its review
-has no unresolved critical finding.
+has no unresolved critical finding. Evidence must include Matt `tdd` at the
+agreed seam and Matt's two-axis `code-review`; auxiliary CK/global runs do not
+count toward either gate.
 
 ### 1. Resolve acceptance scope
 
