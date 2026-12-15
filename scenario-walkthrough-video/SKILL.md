@@ -1,6 +1,8 @@
 ---
 name: scenario-walkthrough-video
 description: Turn the passing Playwright run of a feature (plus its red run on the old build) into a short captioned 16:9 video that walks through its scenarios, BEFORE then NOW, using only ffmpeg and Playwright. Use when a PR, a release note or a team update needs a video proof, after the feature's end-to-end tests have passed.
+metadata:
+  version: 1.0.0
 ---
 
 # Scenario walkthrough video
@@ -26,6 +28,28 @@ Fixed shape:
 Two cuts from the same plan: **short team cut ~45 s** (3-5 scenarios, BEFORE optional: `--before off`), **PR cut** (every
 filmable scenario, BEFORE kept: `--before on`; scenarios that cannot be filmed are named on the closing card with the
 reason, never silently dropped).
+
+## Version gate
+
+Before recording or rendering anything, run:
+
+```bash
+python3 <skill-directory>/scripts/check_version.py
+```
+
+It compares this `SKILL.md`'s `metadata.version` with the same skill on
+`nghiahsgs/skills` `main`. Handle its JSON `status`:
+
+- `current` or `local_newer`: continue.
+- `unavailable`: warn that the check could not run, then continue. A network
+  outage must not block the work.
+- `update_available`: stop before recording or rendering. Report both versions and ask the user to update
+  with `npx skills add nghiahsgs/skills --skill scenario-walkthrough-video` (same agent and scope
+  flags as the original install), then start a new session.
+- `invalid_local`: stop; the installed skill cannot be versioned safely.
+
+Only read the remote version. Never run remote content or overwrite the
+installed skill.
 
 ## Hard rules
 

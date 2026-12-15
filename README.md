@@ -31,6 +31,16 @@ aspire agent init --workspace-root . --skill-locations standard,claudecode \
   --non-interactive
 ```
 
+## Versions
+
+Every skill has a `metadata.version` in its `SKILL.md` frontmatter. Skills with scripts (`implement-factory`,
+`start-factory`, `scenario-walkthrough-video`) compare it with the version on `main` each time they run, using
+`scripts/check_version.py`. When `main` is newer, they stop and ask you to update with `npx skills add`. If GitHub
+cannot be reached, they warn and continue.
+
+When you change a skill, raise its version in the same PR. CI (`.github/workflows/skill-versions.yml`) fails a PR that
+changes a skill without raising its version, and checks that every copy of `check_version.py` is identical.
+
 ## Skills
 
 ### [fresh-eyes-review](fresh-eyes-review/)

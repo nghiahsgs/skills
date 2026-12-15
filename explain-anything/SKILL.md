@@ -1,6 +1,8 @@
 ---
 name: explain-anything
 description: Explain something that already exists — work the agent just did, a diff, a repo, a config, a decision — in plain language per ISO 24495-1, grounded in re-read evidence, and close every turn with follow-up questions the reader can pick. Use when the user says "giải thích lại cái vừa làm", "bro vừa làm gì", "explain what you did", "walk me through this repo", or invokes /explain-anything.
+metadata:
+  version: 1.0.0
 ---
 
 # Explain Anything
