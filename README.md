@@ -49,9 +49,8 @@ configuration.
 ### [start-factory](start-factory/)
 
 Runs `implement-factory` on its own. Every 10 minutes it asks the ticket tracker for tickets that have the
-`ready-for-agent` label and are in the ready state. For each one, it moves the ticket to the started state, adds a
-comment, and starts `claude --model sonnet --dangerously-skip-permissions '/implement-factory <ticket-url>'` in a new tmux
-session named `implement-factory-<TICKET-ID>`. Because the claimed ticket is no longer ready, later checks skip it. `implement-factory` keeps the ticket's state up to date itself: started when it begins, a PR comment (and the review state, if the tracker has one) when the PR is open, and back to the ready state with `needs-info` if it stops on a blocker. At
+`ready-for-agent` label and are in the ready state. For each one, it moves the ticket to the started state and starts `claude --model sonnet --dangerously-skip-permissions '/implement-factory <ticket-url>'` in a new tmux
+session named `implement-factory-<TICKET-ID>`. Because the claimed ticket is no longer ready, later checks skip it. A manual `/implement-factory` run makes the same move when it starts. Neither skill changes the ticket in any other way. At
 most three runs work at once by default.
 
 It reads the tracker, project, labels and states from `docs/agents/`, which Matt Pocock's `setup-matt-pocock-skills`
