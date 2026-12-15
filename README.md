@@ -3,6 +3,25 @@
 A collection of agent skills for any agent that reads `SKILL.md` (Claude Code, Codex, OpenCode, pi and others). Each top-level folder is one skill with its
 own `SKILL.md`.
 
+## Quick install
+
+Run this from your project root. It needs Node.js 18+.
+
+```bash
+npx skills add nghiahsgs/skills
+```
+
+Pick the skills and agents from the list. To install or update the factory without prompts:
+
+```bash
+npx skills add nghiahsgs/skills \
+  --skill implement-factory --skill scenario-walkthrough-video \
+  -a claude-code -a codex -a opencode -a pi -y
+```
+
+Run the same command again to get a newer version. Then start a new agent session, so it loads the new skill. More options
+are in [Install a skill](#install-a-skill).
+
 ## Skills
 
 ### [fresh-eyes-review](fresh-eyes-review/)
