@@ -3,7 +3,7 @@ name: implement-factory
 description: "Implement one agent-ready ticket, generate and heal its Playwright acceptance tests, then deliver a pull request and verified walkthrough video."
 disable-model-invocation: true
 metadata:
-  version: 0.7.0
+  version: 0.8.0
 ---
 
 # Implement factory
@@ -109,6 +109,43 @@ parallel. If the host cannot select sub-agent models, keep the two fresh review
 contexts and use the strongest host-selected fallback. Record the model used
 for each axis and any fallback in the review evidence. Independent contexts and
 separate review axes are required; model diversity is not.
+
+## Ticket state
+
+Keep the ticket's workflow state in step with the run, so people and
+`start-factory` can tell which tickets an agent is working on. The ticket
+tracker is the only record: never track this in a local file.
+
+Read the tracker's states and the triage labels from the repository's agent
+docs (`docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md`). Map
+them to these roles:
+
+- **ready state**: triaged, waiting for work, such as `Todo`;
+- **started state**: work in progress, such as `In Progress`;
+- **review state**, optional: a PR waits for review, such as `In Review`;
+- **done state**: finished, such as `Done`.
+
+If the docs define a PR handoff convention, follow it instead of the defaults
+below. If they do not name the states, use the tracker's own state types
+(for example Linear's `unstarted`, `started` and `completed`).
+
+1. **Start.** Right after ticket admission, move the ticket from the ready
+   state to the started state and add a comment that names the run, for
+   example `implement-factory started on <hostname> at <local time>.`
+   If the ticket is already in the started state, for example because
+   `start-factory` claimed it, add the comment only.
+2. **Pull request.** After the PR is open and read back, add a comment with the
+   PR URL and the walkthrough MP4 URL or absolute path. Move the ticket to the
+   review state if the tracker has one; otherwise keep it in the started state.
+   Put the tracker's closing syntax in the PR body (for Linear,
+   `Fixes <TICKET-ID>`), so merging the PR can close the ticket.
+3. **Never** move the ticket to the done state yourself. Merging the PR does
+   that.
+4. **Stop.** If the run stops before a PR exists, add a comment with the exact
+   blocker. Then move the ticket back to the ready state, remove the
+   `ready-for-agent` label and add the `needs-info` label. This stops
+   `start-factory` from starting the same ticket again until a human triages
+   it.
 
 ## Evidence destination gate
 
@@ -293,7 +330,7 @@ the completed bootstrap work.
 The execution order is strict:
 
 ```text
-version gate → ticket admission → evidence destination
+version gate → ticket admission → ticket started → evidence destination
 → ticket worktree → isolated Aspire gate
 → Matt implement contract → autonomous Playwright bootstrap
 → planner → generator → healer → walkthrough video → pull request
@@ -444,9 +481,8 @@ Open or update a ready-for-review PR. Include:
 - walkthrough video URL, or its absolute local path and why no upload exists;
 - exclusions, unfilmable scenarios and newly discovered UI defects.
 
-Read the PR back and verify URL, base, head and body. Update the ticket using the
-repository's PR handoff convention; do not mark it Done before the workflow
-considers the PR merged.
+Read the PR back and verify URL, base, head and body. Then hand the ticket off
+as [Ticket state](#ticket-state) step 2 describes. Do not mark it Done.
 
 Finish with the ticket ID/title, PR URL, MP4 URL/path, test totals, complete
 scenario coverage and remaining human action. Missing either PR URL or verified
