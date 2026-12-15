@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Compare the installed implement-factory version with its GitHub source."""
+"""Compare an installed skill's version with the same skill on GitHub.
+
+The skill is the one this script ships in: its name and version come from the
+SKILL.md one directory above this script. Every skill in nghiahsgs/skills ships
+an identical copy of this file.
+"""
 
 from __future__ import annotations
 
@@ -13,10 +18,10 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-DEFAULT_REMOTE_URL = (
-    "https://raw.githubusercontent.com/nghiahsgs/skills/"
-    "main/implement-factory/SKILL.md"
+REMOTE_URL_TEMPLATE = (
+    "https://raw.githubusercontent.com/nghiahsgs/skills/main/{name}/SKILL.md"
 )
+NAME_PATTERN = re.compile(r"^name:\s*[\"']?([a-z0-9][a-z0-9-]*)[\"']?\s*$", re.MULTILINE)
 MAX_REMOTE_BYTES = 128 * 1024
 VERSION_PATTERN = re.compile(
     r"^\s*version:\s*[\"']?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)"
@@ -58,6 +63,16 @@ def version_from_skill(text: str) -> str:
     return match.group(1)
 
 
+def name_from_skill(text: str) -> str:
+    parts = text.split("---", 2)
+    if len(parts) < 3:
+        raise ValueError("SKILL.md has no YAML frontmatter")
+    match = NAME_PATTERN.search(parts[1])
+    if not match:
+        raise ValueError("name is missing or is not a valid skill name")
+    return match.group(1)
+
+
 def semver_key(version: str) -> tuple[int, int, int, int, str]:
     core, separator, prerelease = version.partition("-")
     major, minor, patch = (int(part) for part in core.split("."))
@@ -75,15 +90,20 @@ def main() -> int:
         type=Path,
         default=Path(__file__).resolve().parents[1] / "SKILL.md",
     )
-    parser.add_argument("--remote-url", default=DEFAULT_REMOTE_URL)
+    parser.add_argument("--remote-url", default=None)
     parser.add_argument("--timeout", type=float, default=10.0)
     args = parser.parse_args()
 
     try:
-        local_version = version_from_skill(args.local.read_text(encoding="utf-8"))
+        local_text = args.local.read_text(encoding="utf-8")
+        local_version = version_from_skill(local_text)
+        remote_url = args.remote_url or REMOTE_URL_TEMPLATE.format(
+            name=name_from_skill(local_text)
+        )
     except (OSError, UnicodeError, ValueError) as error:
         emit("invalid_local", error=str(error))
         return 0
+    args.remote_url = remote_url
 
     try:
         remote_version = version_from_skill(

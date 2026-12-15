@@ -3,7 +3,7 @@ name: implement-factory
 description: "Implement one agent-ready ticket, generate and heal its Playwright acceptance tests, then deliver a pull request and verified walkthrough video."
 disable-model-invocation: true
 metadata:
-  version: 0.8.1
+  version: 0.8.2
 ---
 
 # Implement factory

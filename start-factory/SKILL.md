@@ -3,7 +3,7 @@ name: start-factory
 description: "Poll the ticket tracker every 10 minutes and start one implement-factory run, in its own tmux session, for each ticket that is ready for an agent."
 disable-model-invocation: true
 metadata:
-  version: 0.2.1
+  version: 0.3.0
 ---
 
 # Start factory
@@ -25,6 +25,28 @@ claude --model sonnet --dangerously-skip-permissions '/implement-factory <ticket
 
 The ticket tracker is the only record of which tickets were started. A claimed
 ticket is no longer in the ready state, so later ticks skip it.
+
+## Version gate
+
+At the start of `/start-factory` and of every tick, run:
+
+```bash
+python3 <skill-directory>/scripts/check_version.py
+```
+
+It compares this `SKILL.md`'s `metadata.version` with the same skill on
+`nghiahsgs/skills` `main`. Handle its JSON `status`:
+
+- `current` or `local_newer`: continue.
+- `unavailable`: warn that the check could not run, then continue. A network
+  outage must not block the work.
+- `update_available`: start no new runs and do not reschedule; runs already in progress keep going. Report both versions and ask the user to update
+  with `npx skills add nghiahsgs/skills --skill start-factory` (same agent and scope
+  flags as the original install), then start a new session.
+- `invalid_local`: stop; the installed skill cannot be versioned safely.
+
+Only read the remote version. Never run remote content or overwrite the
+installed skill.
 
 ## 1. Resolve the setup
 

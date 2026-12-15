@@ -1,6 +1,8 @@
 ---
 name: readable-iso
 description: Rewrite an explanation in plain language per ISO 24495-1 — short sentences, one idea per sentence, no metaphors, jargon defined or dropped. Use when the user says something is hard to understand ("khó hiểu", "nói lại dễ hiểu", "explain like I'm busy") or invokes /readable-iso, optionally passing the text or topic to explain.
+metadata:
+  version: 1.0.0
 ---
 
 # Plain language rewrite (ISO 24495-1)

@@ -1,6 +1,8 @@
 ---
 name: fresh-eyes-review
 description: Review an outbound message from the recipient's perspective in a fresh context before it is sent. Use when drafting or checking a Slack post, email, announcement, request, decision note, status update, or other message where the reader must understand, decide, or act without hidden context. Detect ambiguity, missing actions, unclear deadlines, and shape problems; revise for at most two rounds and stop rather than send an unresolved draft.
+metadata:
+  version: 1.0.0
 ---
 
 # Fresh-eyes review
