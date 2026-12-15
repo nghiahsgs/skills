@@ -15,7 +15,7 @@ Pick the skills and agents from the list. To install or update the factory witho
 
 ```bash
 npx skills add nghiahsgs/skills \
-  --skill implement-factory --skill scenario-walkthrough-video \
+  --skill start-factory --skill implement-factory --skill scenario-walkthrough-video \
   -a claude-code -a codex -a opencode -a pi -y
 ```
 
@@ -45,6 +45,24 @@ message contracts in `.agents/fresh-eyes.yml`.
 See [`fresh-eyes-review/SKILL.md`](fresh-eyes-review/SKILL.md) for the workflow and
 [`fresh-eyes-review/references/fresh-eyes.example.yml`](fresh-eyes-review/references/fresh-eyes.example.yml) for optional
 configuration.
+
+### [start-factory](start-factory/)
+
+Runs `implement-factory` on its own. Every 10 minutes it asks the ticket tracker for tickets that have the
+`ready-for-agent` label and are in the ready state. For each one, it moves the ticket to the started state, adds a
+comment, and starts `claude --model sonnet --dangerously-skip-permissions '/implement-factory <ticket-url>'` in a new tmux
+session named `implement-factory-<TICKET-ID>`. Because the claimed ticket is no longer ready, later checks skip it. At
+most three runs work at once by default.
+
+It reads the tracker, project, labels and states from `docs/agents/`, which Matt Pocock's `setup-matt-pocock-skills`
+creates. If those docs are missing, it asks you to run that setup first. It needs `tmux`, Claude Code, and tracker access in the shell that starts it. To keep it running after
+the terminal closes, start it inside tmux:
+
+```bash
+tmux new-session -d -s factory 'claude --model sonnet --dangerously-skip-permissions "/start-factory"'
+```
+
+See [`start-factory/SKILL.md`](start-factory/SKILL.md).
 
 ### [implement-factory](implement-factory/)
 
@@ -135,7 +153,7 @@ npx skills add nghiahsgs/skills
 
 # implement-factory and its sibling video skill, for the common coding agents
 npx skills add nghiahsgs/skills \
-  --skill implement-factory --skill scenario-walkthrough-video \
+  --skill start-factory --skill implement-factory --skill scenario-walkthrough-video \
   -a claude-code -a codex -a opencode -a pi -y
 
 # Every skill in this repository, for every supported agent
