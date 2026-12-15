@@ -3,7 +3,7 @@ name: implement-factory
 description: "Implement one agent-ready ticket, generate and heal its Playwright acceptance tests, then deliver a pull request and verified walkthrough video."
 disable-model-invocation: true
 metadata:
-  version: 0.6.2
+  version: 0.6.3
 ---
 
 # Implement factory
@@ -56,7 +56,9 @@ Handle its JSON `status` as follows:
 - `update_available`: stop before ticket admission, worktree creation or any
   other side effect. Report local and remote versions and ask the user to sync
   the complete `implement-factory` directory, validate it, and rerun in a new
-  session.
+  session. The supported sync is to rerun, from the project root,
+  `npx skills add nghiahsgs/skills --skill implement-factory --skill scenario-walkthrough-video`
+  with the same agent and scope flags used for the original install.
 - `invalid_local`: stop because the installed skill cannot be versioned safely.
 
 This gate only reads remote text to extract a version. Never execute remote

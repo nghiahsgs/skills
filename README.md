@@ -1,7 +1,26 @@
 # skills
 
-A collection of agent skills (Claude Code / pi coding agent compatible). Each top-level folder is one skill with its
+A collection of agent skills for any agent that reads `SKILL.md` (Claude Code, Codex, OpenCode, pi and others). Each top-level folder is one skill with its
 own `SKILL.md`.
+
+## Quick install
+
+Run this from your project root. It needs Node.js 18+.
+
+```bash
+npx skills add nghiahsgs/skills
+```
+
+Pick the skills and agents from the list. To install or update the factory without prompts:
+
+```bash
+npx skills add nghiahsgs/skills \
+  --skill implement-factory --skill scenario-walkthrough-video \
+  -a claude-code -a codex -a opencode -a pi -y
+```
+
+Run the same command again to get a newer version. Then start a new agent session, so it loads the new skill. More options
+are in [Install a skill](#install-a-skill).
 
 ## Skills
 
@@ -93,17 +112,42 @@ See [`explain-anything/SKILL.md`](explain-anything/SKILL.md) for the full method
 
 ## Install a skill
 
-Copy the skill's folder into `~/.claude/skills/` (all projects) or `<project>/.claude/skills/` (one project). For pi,
-copy into `~/.pi/agent/skills/` or the project's `.agents/skills/`.
+Install with the [`skills`](https://github.com/vercel-labs/skills) CLI. It works for every agent that reads
+`SKILL.md` skills (Claude Code, Codex, OpenCode, pi, Cursor, GitHub Copilot and more). It keeps one copy in
+`.agents/skills/` and links it into each agent's own skills folder, for example `.claude/skills/` for Claude Code.
+
+Run it from the project root:
 
 ```bash
-git clone https://github.com/nghiahsgs/skills
-cp -R skills/fresh-eyes-review ~/.claude/skills/
-cp -R skills/implement-factory ~/.claude/skills/
-cp -R skills/scenario-walkthrough-video ~/.claude/skills/
-cp -R skills/readable-iso ~/.claude/skills/
-cp -R skills/explain-anything ~/.claude/skills/
+# Pick skills and agents interactively
+npx skills add nghiahsgs/skills
+
+# implement-factory and its sibling video skill, for the common coding agents
+npx skills add nghiahsgs/skills \
+  --skill implement-factory --skill scenario-walkthrough-video \
+  -a claude-code -a codex -a opencode -a pi -y
+
+# Every skill in this repository, for every supported agent
+npx skills add nghiahsgs/skills --all
 ```
+
+Add `-g` to install for your user instead of the current project. Run the same command again to update.
+
+### Manual install
+
+If you cannot use `npx`, copy the folder into `.agents/skills/` and link it for agents that do not read that folder.
+Claude Code reads only `.claude/skills/`, so it needs the link:
+
+```bash
+git clone https://github.com/nghiahsgs/skills /tmp/nghiahsgs-skills
+mkdir -p .agents/skills .claude/skills
+for s in implement-factory scenario-walkthrough-video; do
+  cp -R "/tmp/nghiahsgs-skills/$s" .agents/skills/
+  ln -sfn "../../.agents/skills/$s" ".claude/skills/$s"
+done
+```
+
+For a user-wide install, use `~/.claude/skills/` for Claude Code and `~/.pi/agent/skills/` for pi.
 
 `fresh-eyes-review`, `readable-iso`, and `explain-anything` have no scripts or runtime dependencies.
 
@@ -120,7 +164,7 @@ OpenCode V2 invokes a skill directly with `@implement-factory <ticket>`, not
 
 ```bash
 mkdir -p .opencode/commands
-cp skills/implement-factory/integrations/opencode/implement-factory.md \
+cp .agents/skills/implement-factory/integrations/opencode/implement-factory.md \
   .opencode/commands/implement-factory.md
 ```
 
