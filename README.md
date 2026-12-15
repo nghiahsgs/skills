@@ -22,6 +22,15 @@ npx skills add nghiahsgs/skills \
 Run the same command again to get a newer version. Then start a new agent session, so it loads the new skill. More options
 are in [Install a skill](#install-a-skill).
 
+`implement-factory` also uses Microsoft's official Aspire skills. This repository does not copy them. The factory installs
+them on its first run; to install them yourself, use the Aspire CLI:
+
+```bash
+aspire agent init --workspace-root . --skill-locations standard,claudecode \
+  --skills aspire,aspire-init,aspireify,aspire-orchestration,aspire-monitoring,aspire-deployment \
+  --non-interactive
+```
+
 ## Skills
 
 ### [fresh-eyes-review](fresh-eyes-review/)
@@ -44,8 +53,10 @@ and a verified walkthrough video. It starts the app only through an existing .NE
 planner → generator → healer agents, honest red/base and green/branch evidence, and `scenario-walkthrough-video`, with
 review gates that prevent test healing from hiding product regressions.
 
-Aspire is the sole user-provided prerequisite. After that gate passes, the
-factory installs and configures missing Playwright, browser, agent and video
+Its only prerequisites are an Aspire-enabled repository and a running Docker
+daemon. The factory installs the Aspire CLI with the official installer and the
+official Aspire agent skills with `aspire agent init` when they are missing. It
+then installs and configures missing Playwright, browser, agent and video
 tooling itself and includes project bootstrap changes in the ticket PR.
 
 Each ticket runs in a dedicated feature worktree. The factory reuses that
@@ -152,9 +163,10 @@ For a user-wide install, use `~/.claude/skills/` for Claude Code and `~/.pi/agen
 `fresh-eyes-review`, `readable-iso`, and `explain-anything` have no scripts or runtime dependencies.
 
 `implement-factory` expects the project's Matt Pocock implementation skills, an
-existing .NET Aspire app setup, and Playwright Test agents. If Aspire is not
-installed or the repo is not Aspire-enabled, the skill stops and asks the user
-to set it up first. It uses the sibling `scenario-walkthrough-video` skill from
+Aspire-enabled repository and a running Docker daemon. It installs a missing
+Aspire CLI and the official Aspire skills itself. If the repository is not
+Aspire-enabled or Docker is not running, the skill stops and asks the user to
+set it up first. It uses the sibling `scenario-walkthrough-video` skill from
 this repository.
 
 ### OpenCode command

@@ -3,7 +3,7 @@ name: implement-factory
 description: "Implement one agent-ready ticket, generate and heal its Playwright acceptance tests, then deliver a pull request and verified walkthrough video."
 disable-model-invocation: true
 metadata:
-  version: 0.6.3
+  version: 0.7.0
 ---
 
 # Implement factory
@@ -188,18 +188,52 @@ is a separate user-approved action after delivery.
 
 ## Aspire gate
 
-Load the installed `aspire` skill first.
+This factory uses Microsoft's official Aspire agent skills. They ship with the
+Aspire CLI and are installed by `aspire agent init`. This repository does not
+bundle its own copy of them.
 
-Verify before changing code:
+Run these checks in order, from the ticket worktree:
 
-- the Aspire CLI is installed and runnable;
-- the repository is already Aspire-enabled, with its AppHost and Aspire config;
-- Docker and every required safe local dependency are available;
-- `aspire run` is the documented way to start the complete app stack.
+1. **Aspire CLI.** Run `aspire --version`. If the command is missing, install
+   the CLI for the current user with the official installer:
 
-If the CLI or repository integration is absent, stop. Ask the user to install
-Aspire or aspireify the repository, whichever is missing, then rerun this skill.
-Do not install, scaffold or partially implement the ticket in this run.
+   ```bash
+   curl -sSL https://aspire.dev/install.sh | bash
+   export PATH="$HOME/.aspire/bin:$PATH"
+   ```
+
+   Never use `sudo`. If the installer fails or needs elevated privileges, stop
+   and report the exact error.
+2. **Official Aspire skills.** If the project has no official `aspire` skill,
+   install the official skills for the project:
+
+   ```bash
+   aspire agent init --workspace-root . --skill-locations standard,claudecode \
+     --skills aspire,aspire-init,aspireify,aspire-orchestration,aspire-monitoring,aspire-deployment \
+     --non-interactive
+   ```
+
+   The official skill describes itself as the top-level router for Aspire
+   distributed apps. If a project-authored skill already uses the ID `aspire`,
+   do not overwrite it: stop and report the name conflict. Commit newly
+   installed skill files with the ticket's bootstrap changes.
+3. **Load the official `aspire` skill.** If the host cannot load a skill
+   installed during this session, read its `SKILL.md` directly. Install any
+   other prerequisite it lists for this AppHost, such as the .NET SDK, the same
+   way: per user, from the official source, without `sudo`.
+4. **Docker.** Docker must be installed and its daemon running. If it is not,
+   stop: installing or starting Docker needs the user.
+5. **Aspire-enabled repository.** The repository must already have its AppHost
+   and Aspire config, and `aspire run` must be the documented way to start the
+   complete app stack. If it does not, stop and ask the user to aspireify the
+   repository, for example with the official `aspireify` skill, then rerun this
+   skill. Adding Aspire changes the repository's structure, so it is a user
+   decision and never part of a ticket run.
+
+Do not scaffold or partially implement the ticket before every check passes.
+
+For isolated ports, volumes and parameters, follow
+[references/aspire-isolated-stack.md](references/aspire-isolated-stack.md).
 
 Start and restart the app only through `aspire run` from the ticket worktree.
 Prefer a new isolated Aspire stack for the ticket. Allocate collision-free host
@@ -223,9 +257,10 @@ or test against production or real customer data.
 
 ## Autonomous bootstrap
 
-Aspire is the only prerequisite this factory asks the user to install or add to
-the repository. Once the Aspire gate passes, own the rest of the delivery
-environment. Do not stop merely because Playwright, its config, a seed test,
+An Aspire-enabled repository and a running Docker daemon are the only
+prerequisites this factory asks the user to provide. The Aspire gate installs
+the Aspire CLI and the official Aspire skills itself. Once the gate passes, own
+the rest of the delivery environment. Do not stop merely because Playwright, its config, a seed test,
 browser binaries, generated test agents or video tooling is absent.
 
 Discover and use the repository's package manager and conventions. Install
