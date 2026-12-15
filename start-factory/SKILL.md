@@ -3,7 +3,7 @@ name: start-factory
 description: "Poll the ticket tracker every 10 minutes and start one implement-factory run, in its own tmux session, for each ticket that is ready for an agent."
 disable-model-invocation: true
 metadata:
-  version: 0.2.0
+  version: 0.2.1
 ---
 
 # Start factory
@@ -16,7 +16,7 @@ Invoke from the root of the repository the factory works on:
 ```
 
 Each check is one **tick**. A tick finds tickets that are ready for an agent,
-claims each one in the ticket tracker, and starts this command for it in a new
+moves each one to the started state, and starts this command for it in a new
 detached tmux session named `implement-factory-<TICKET-ID>`:
 
 ```bash
@@ -25,10 +25,6 @@ claude --model sonnet --dangerously-skip-permissions '/implement-factory <ticket
 
 The ticket tracker is the only record of which tickets were started. A claimed
 ticket is no longer in the ready state, so later ticks skip it.
-`implement-factory` moves the ticket on from there: it comments the PR link
-when the PR is open, and on a blocker it moves the ticket back to the ready
-state with the `needs-info` label instead of `ready-for-agent`, so no tick
-starts it again until a human triages it.
 
 ## 1. Resolve the setup
 
@@ -85,14 +81,14 @@ Check once, before the first tick. Stop and report anything that fails.
 3. **For each ticket to start, in order:**
    1. If the tmux session `implement-factory-<TICKET-ID>` already exists, skip
       the ticket.
-   2. **Claim it.** Move the ticket to the started state and add this comment:
-      `Started by start-factory on <hostname> at <local time>. tmux session: implement-factory-<TICKET-ID>.`
-      Read the ticket back. If its state is not the started state, skip it.
+   2. **Claim it.** Move the ticket to the started state. Make no other
+      ticket change. Read the ticket back. If its state is not the started
+      state, skip it.
    3. **Start the run.** Run
       `<skill-directory>/scripts/spawn.sh <TICKET-ID> <ticket-url> <repo-root> sonnet`.
       Exit code 0 means started, 3 means a session already exists.
-   4. If `spawn.sh` fails, move the ticket back to the ready state and add a
-      comment with the error, so a later tick can retry it.
+   4. If `spawn.sh` fails, move the ticket back to the ready state, so a later
+      tick can retry it, and include the error in the tick report.
 4. **Report** in a few lines: tickets started, tickets skipped and why, runs in
    progress, and the next check time.
 
@@ -123,7 +119,7 @@ In a host without a scheduler, run one tick and tell the user to run
 
 ## Stale claims
 
-A ticket in the started state with a `start-factory` comment but no tmux
-session means its run ended or crashed. Ticks never restart it. List these
+A ticket in the started state with the ready label but no tmux session means
+its run ended, crashed, or was started by hand. Ticks never restart it. List these
 tickets in the tick report. A human checks the run's log in
 `<evidence-root>/logs/` and moves the ticket back to the ready state to retry.
