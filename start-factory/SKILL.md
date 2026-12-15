@@ -3,7 +3,7 @@ name: start-factory
 description: "Poll the ticket tracker every 10 minutes and start one implement-factory run, in its own tmux session, for each ticket that is ready for an agent."
 disable-model-invocation: true
 metadata:
-  version: 0.1.0
+  version: 0.2.0
 ---
 
 # Start factory
@@ -25,6 +25,10 @@ claude --model sonnet --dangerously-skip-permissions '/implement-factory <ticket
 
 The ticket tracker is the only record of which tickets were started. A claimed
 ticket is no longer in the ready state, so later ticks skip it.
+`implement-factory` moves the ticket on from there: it comments the PR link
+when the PR is open, and on a blocker it moves the ticket back to the ready
+state with the `needs-info` label instead of `ready-for-agent`, so no tick
+starts it again until a human triages it.
 
 ## 1. Resolve the setup
 
