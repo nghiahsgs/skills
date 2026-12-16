@@ -3,7 +3,7 @@ name: start-factory
 description: "Poll the ticket tracker every 10 minutes, start one implement-factory run, in its own tmux session, for each ticket that is ready for an agent, and summarize where every running session is."
 disable-model-invocation: true
 metadata:
-  version: 0.5.1
+  version: 0.5.2
 ---
 
 # Start factory
@@ -99,14 +99,19 @@ Check once, before the first tick. Stop and report anything that fails.
 1. **Find ready tickets.** Query the project for tickets that have the ready
    label **and** are in the ready state. Exclude tickets with an assignee other
    than the user, if the tracker shows one. Sort by priority, then by age.
-2. **Count running runs.** `tmux ls` sessions whose names start with
-   `implement-factory-`. Count a session only while its ticket's work is
-   still under way: a session that has opened its ticket's pull request —
-   its URL sits in the run's log and on its pane — is finished and does not
-   count, even while it polishes the walkthrough video or the review
-   findings. Leave a finished session running; never kill one to make room.
-   Start no more runs than the limit allows over the counted sessions: the
-   `<runs>` argument, else the default. Leave the rest for a later tick.
+2. **Count running runs; clean up finished ones.** `tmux ls` sessions whose
+   names start with `implement-factory-`. A run is finished when its work
+   is all delivered: its pull request is open — the URL sits in the run's
+   log and on its pane — and the walkthrough video, where one was due, is
+   made or decided against, which the run records in the pull request's
+   body. Kill a finished session: its stack ends with it, its log file
+   stays, and the work lives in the pull request, not in the session.
+   Never kill a session that is still working — no pull request yet, or
+   the video or a review fix still pending: its turn may be parked on a
+   usage limit and set to auto-resume, and killing it would drop its
+   queued work. Count only the sessions still working. Start no more runs
+   than the limit allows over the counted sessions: the `<runs>` argument,
+   else the default. Leave the rest for a later tick.
 3. **For each ticket to start, in order:**
    1. If the tmux session `implement-factory-<TICKET-ID>` already exists, skip
       the ticket.
