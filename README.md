@@ -63,6 +63,10 @@ Runs `implement-factory` on its own. Every 10 minutes it asks the ticket tracker
 session named `implement-factory-<TICKET-ID>`. Because the claimed ticket is no longer ready, later checks skip it. A manual `/implement-factory` run makes the same move when it starts. Neither skill changes the ticket in any other way. At
 most three runs work at once by default.
 
+Each check also reports one line per running `implement-factory-*` session: how long it has run, which phase it is
+in, whether it is working, idle, ended or waiting for you (with the question quoted), and the `tmux attach` command to
+jump in. `scripts/status.sh` reads the sessions for this and never types into them.
+
 It reads the tracker, project, labels and states from `docs/agents/`, which Matt Pocock's `setup-matt-pocock-skills`
 creates. If those docs are missing, it asks you to run that setup first. It needs `tmux`, Claude Code, and tracker access in the shell that starts it. To keep it running after
 the terminal closes, start it inside tmux:
