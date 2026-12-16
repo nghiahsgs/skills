@@ -3,7 +3,7 @@ name: start-factory
 description: "Poll the ticket tracker every 10 minutes, start one implement-factory run, in its own tmux session, for each ticket that is ready for an agent, and summarize where every running session is."
 disable-model-invocation: true
 metadata:
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Start factory
@@ -11,8 +11,10 @@ metadata:
 Invoke from the root of the repository the factory works on:
 
 ```text
-/start-factory          # check now, then every 10 minutes
-/start-factory tick     # check once; the schedule uses this form
+/start-factory             # check now, then every 10 minutes
+/start-factory tick        # check once; the schedule uses this form
+/start-factory <runs>      # as /start-factory, but a tick starts at most <runs> runs
+/start-factory tick <runs> # one tick that starts at most <runs> runs
 ```
 
 Each check is one **tick**. A tick finds tickets that are ready for an agent,
@@ -75,7 +77,12 @@ Use these settings unless the user gives others:
 | --- | --- |
 | Interval | 10 minutes |
 | Model for each run | `sonnet` |
-| Most runs at once | 3 |
+| Most runs at once | 3, or the `<runs>` number given in the invocation |
+
+Each run gets a Supabase instance stack of its own under Colima, so this limit
+is also a hardware decision: the VM is sized for a few stacks, not ten. Before
+a tick that would exceed three runs at once, the developer raises Colima's CPU
+and RAM first; never start more stacks than the VM can hold.
 
 ## 2. Preflight
 
@@ -98,8 +105,8 @@ Check once, before the first tick. Stop and report anything that fails.
    label **and** are in the ready state. Exclude tickets with an assignee other
    than the user, if the tracker shows one. Sort by priority, then by age.
 2. **Count running runs.** `tmux ls` sessions whose names start with
-   `implement-factory-`. Start no more runs than the limit allows. Leave the
-   rest for a later tick.
+   `implement-factory-`. Start no more runs than the limit allows: the
+   `<runs>` argument, else the default. Leave the rest for a later tick.
 3. **For each ticket to start, in order:**
    1. If the tmux session `implement-factory-<TICKET-ID>` already exists, skip
       the ticket.
