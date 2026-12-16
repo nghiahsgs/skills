@@ -79,11 +79,6 @@ Use these settings unless the user gives others:
 | Model for each run | `sonnet` |
 | Most runs at once | 3, or the `<runs>` number given in the invocation |
 
-Each run gets a Supabase instance stack of its own under Colima, so this limit
-is also a hardware decision: the VM is sized for a few stacks, not ten. Before
-a tick that would exceed three runs at once, the developer raises Colima's CPU
-and RAM first; never start more stacks than the VM can hold.
-
 ## 2. Preflight
 
 Check once, before the first tick. Stop and report anything that fails.
