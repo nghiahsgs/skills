@@ -1,9 +1,10 @@
 ---
 name: implement-factory
-description: "Implement one agent-ready ticket, generate and heal its Playwright acceptance tests, then deliver a pull request and verified walkthrough video."
+description: "Implement one agent-ready ticket, generate and heal its Playwright acceptance tests, then deliver a pull request and, when its scenarios are filmable, a
+verified walkthrough video."
 disable-model-invocation: true
 metadata:
-  version: 0.8.2
+  version: 0.8.3
 ---
 
 # Implement factory
@@ -308,7 +309,8 @@ The execution order is strict:
 version gate → ticket admission → ticket started → evidence destination
 → ticket worktree → isolated Aspire gate
 → Matt implement contract → autonomous Playwright bootstrap
-→ planner → generator → healer → walkthrough video → pull request
+→ planner → generator → healer → walkthrough video (or its recorded skip) →
+pull request
 ```
 
 Missing downstream tooling must not prevent or reorder the Matt implementation
@@ -428,9 +430,17 @@ ticket evidence directory. Temporary render files may use ignored scratch
 storage, but copy no final evidence into git. Never expose credentials, auth
 state, personal data or production data.
 
-### 7. Make the walkthrough video
+### 7. Make the walkthrough video — or decide not to
 
-Load and run the sibling
+First decide whether this ticket gets a video, and decide it yourself: do not
+ask the user and do not stop for one. A video is due when the ticket's accepted
+scenarios are filmable: they drive a visible screen, and a Playwright acceptance
+test covers them. Skip the video when the ticket changes no screen (data,
+database, migration or infrastructure work), the project defers video work, or
+filming would need something the environment cannot provide. Record the decision
+and its reasons in the PR body; a skipped video is a decision, not a failure.
+
+When a video is due, load and run the sibling
 [`scenario-walkthrough-video`](../scenario-walkthrough-video/SKILL.md) skill with
 the approved Gherkin and the BEFORE/NOW evidence. Render and verify the full PR
 cut. Apply its still-frame, duration, contact-sheet, privacy, visual-defect and
@@ -453,14 +463,16 @@ Open or update a ready-for-review PR. Include:
 - `AC -> AS -> Playwright test` coverage;
 - exact validation commands and results;
 - red/base and green/branch evidence;
-- walkthrough video URL, or its absolute local path and why no upload exists;
+- walkthrough video URL, its absolute local path and why no upload exists, or
+  the decision to skip the video with its reasons;
 - exclusions, unfilmable scenarios and newly discovered UI defects.
 
 Read the PR back and verify URL, base, head and body.
 
-Finish with the ticket ID/title, PR URL, MP4 URL/path, test totals, complete
-scenario coverage and remaining human action. Missing either PR URL or verified
-MP4 means the factory is incomplete.
+Finish with the ticket ID/title, PR URL, the video URL or the recorded skip
+decision, test totals, complete scenario coverage and remaining human action.
+A missing PR URL means the factory is incomplete; a missing video is complete
+only when step 7's skip decision and its reasons are recorded in the PR body.
 
 ## Safety boundary
 
