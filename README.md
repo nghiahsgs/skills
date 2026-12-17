@@ -152,6 +152,19 @@ then explains, then opens a question menu (5 Whys in miniature) so the reader ca
 
 See [`explain-anything/SKILL.md`](explain-anything/SKILL.md) for the full method.
 
+### [uml-terminal](uml-terminal/)
+
+Draws a flow (who calls whom, in what order, which branch) as a PlantUML sequence diagram rendered to unicode
+box-drawing text in the terminal (`plantuml -tutxt`) and pastes it into the reply in a fenced code block — no HTML
+page, no Artifact, no PNG. Use when the user needs to SEE a flow instead of reading prose: "vẽ luồng", "vẽ sơ đồ",
+"draw the flow", "sequence diagram", "minh họa".
+
+The skill keeps diagrams terminal-readable: at most 6 participants, at most ~40 lines, width at most 100 columns, one
+diagram per branch. Needs `plantuml` on the machine (`brew install plantuml`); without it the skill stops and asks
+for the install first.
+
+See [`uml-terminal/SKILL.md`](uml-terminal/SKILL.md) for the template and the width rules.
+
 ## Install a skill
 
 Install with the [`skills`](https://github.com/vercel-labs/skills) CLI. It works for every agent that reads
@@ -192,6 +205,9 @@ done
 For a user-wide install, use `~/.claude/skills/` for Claude Code and `~/.pi/agent/skills/` for pi.
 
 `fresh-eyes-review`, `readable-iso`, and `explain-anything` have no scripts or runtime dependencies.
+
+`uml-terminal` has one render script and needs `plantuml` on the machine (`brew install plantuml`); the skill stops
+and says so when it is missing.
 
 `implement-factory` expects the project's Matt Pocock implementation skills, an
 Aspire-enabled repository and a running Docker daemon. It installs a missing
